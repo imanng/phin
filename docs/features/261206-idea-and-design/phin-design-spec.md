@@ -8,6 +8,7 @@
 | Idea | [Phin idea](phin-idea.md) |
 | Design | [Interactive HTML preview](phin-design.html). The preview simulates power, permission, and safety states. Where it differs from this spec, the spec wins (§4.4). |
 | Build order | [Implementation plan](#16-implementation-plan) |
+| Current build | [Public beta, Claude Code first](../261212-claude-code-first/SPEC.md): spec and [plan](../261212-claude-code-first/PLAN.md) |
 | Repo | `github.com/phin-app/phin` (org name to claim) |
 | License | MIT |
 | Platforms | macOS 14+ on Apple Silicon first (Liquid Glass on macOS 26+), then Linux, then Windows |
