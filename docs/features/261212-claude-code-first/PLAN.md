@@ -84,11 +84,11 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** approve the helper in System Settings and enter the admin password.
 
-- [ ] The original `disablesleep` and Low Power Mode values are recorded before any change, along with a written manual recovery command.
-- [ ] Applying and then releasing the override changes and restores the setting, as shown by readback and by `pmset -g`.
-- [ ] The helper refuses a client with a different code signature.
-- [ ] An interrupted journal write never leaves a half-written journal, and root owns the journal.
-- [ ] The report says whether `SMAppService` accepts the Apple Development signature. If it doesn't, the report records the workaround used, for M0 only.
+- [x] The original `disablesleep` and Low Power Mode values are recorded before any change, along with a written manual recovery command.
+- [x] Applying and then releasing the override changes and restores the setting, as shown by readback and by `pmset -g`.
+- [x] The helper refuses a client with a different code signature.
+- [x] An interrupted journal write never leaves a half-written journal, and root owns the journal.
+- [x] The report says whether `SMAppService` accepts the Apple Development signature. If it doesn't, the report records the workaround used, for M0 only.
 
 ### 02 · Closed-lid run with self-lock
 
@@ -98,12 +98,12 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** unplug the charger, close and open the lid, enter the password, change the password delay, and use Apple menu > Sleep.
 
-- [ ] With macOS reporting Battery Power and no external display, a timestamped workload runs for 30 minutes with the lid closed, with no gaps. The built-in display turns off.
-- [ ] When the lid closes, the app locks the session with the private lock call and confirms the lock within a few seconds. If confirmation is made to fail, the override is released and the Mac sleeps.
-- [ ] Reopening the lid requires a password, including with a long password delay such as one hour. With self-lock turned off in a test build, the "Immediately" check through `sysadminctl -screenLock status` blocks lid-closed use.
-- [ ] Releasing the override with the lid closed is followed by sleep. The report says whether macOS sleeps by itself or needs a sleep request.
-- [ ] A real sleep is detected through the sleep and wake notifications and the gap between the continuous and absolute clocks. Test both the lid closing without the override and Apple menu > Sleep.
-- [ ] Lid state is read without root: from `AppleClamshellState` at start, and from notifications after that.
+- [x] With macOS reporting Battery Power and no external display, a timestamped workload runs for 30 minutes with the lid closed, with no gaps. The built-in display turns off.
+- [x] When the lid closes, the app locks the session with the private lock call and confirms the lock within a few seconds. If confirmation is made to fail, the override is released and the Mac sleeps.
+- [x] Reopening the lid requires a password, including with a long password delay such as one hour. With self-lock turned off in a test build, the "Immediately" check through `sysadminctl -screenLock status` blocks lid-closed use.
+- [x] Releasing the override with the lid closed is followed by sleep. The report says whether macOS sleeps by itself or needs a sleep request.
+- [x] A real sleep is detected through the sleep and wake notifications and the gap between the continuous and absolute clocks. Test both the lid closing without the override and Apple menu > Sleep.
+- [x] Lid state is read without root: from `AppleClamshellState` at start, and from notifications after that.
 
 ### 03 · Failure and recovery drills
 
@@ -113,10 +113,10 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** reboot, log out, and switch users.
 
-- [ ] A normal stop restores the exact previous values, confirmed by readback.
-- [ ] Killing the app restores the values within 10 seconds, and so does stopping its renewals.
-- [ ] A restarted helper finishes a pending restoration. After a reboot with a pending journal, the settings are restored before the app starts.
-- [ ] Locking the screen keeps the active account's override. Logging out or switching users releases it.
+- [x] A normal stop restores the exact previous values, confirmed by readback.
+- [x] Killing the app restores the values within 10 seconds, and so does stopping its renewals.
+- [x] A restarted helper finishes a pending restoration. After a reboot with a pending journal, the settings are restored before the app starts.
+- [x] Locking the screen keeps the active account's override. Logging out or switching users releases it.
 
 ### 04 · Readings, comparison, and go/no-go
 
@@ -126,10 +126,10 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** the maintainer makes the go/no-go call.
 
-- [ ] Battery temperature is read from `AppleSmartBatteryPack` → `BatteryData` → `Temperature`, and its units (hundredths of °C) are confirmed against another reading.
-- [ ] Closed-lid behavior on battery is compared with behavior on power. The report says whether the self-test has to run on battery.
-- [ ] `M0-REPORT.md` in this folder records the model, chip, macOS build, power source, and displays, and the outcome of every check in slices 01–04.
-- [ ] The report records the go/no-go decision. On no-go, stop this plan and reopen the design.
+- [x] Battery temperature is read from `AppleSmartBatteryPack` → `BatteryData` → `Temperature`, and its units (hundredths of °C) are confirmed against another reading.
+- [x] Closed-lid behavior on battery is compared with behavior on power. The report says whether the self-test has to run on battery.
+- [x] `M0-REPORT.md` in this folder records the model, chip, macOS build, power source, and displays, and the outcome of every check in slices 01–04.
+- [x] The report records the go/no-go decision. On no-go, stop this plan and reopen the design.
 
 ## M1: scaffold
 
@@ -139,12 +139,12 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 04 (a go decision).
 
-- [ ] Rust is installed through rustup with a pinned toolchain, and XcodeGen is pinned to a version. The README documents both.
-- [ ] A Cargo workspace holds the engine, the CLI, and the FFI layer.
-- [ ] An XcodeGen project generates the app and helper targets. Builds are arm64 only, with a macOS 14 deployment target.
-- [ ] Development uses provisional bundle identifiers; slice 20 fixes the final ones.
-- [ ] The String Catalog exists, and the first user-facing strings go through it.
-- [ ] CI runs the Rust tests and the Xcode build on a macOS runner for every PR.
+- [x] Rust is installed through rustup with a pinned toolchain, and XcodeGen is pinned to a version. The README documents both.
+- [x] A Cargo workspace holds the engine, the CLI, and the FFI layer.
+- [x] An XcodeGen project generates the app and helper targets. Builds are arm64 only, with a macOS 14 deployment target.
+- [x] Development uses provisional bundle identifiers; slice 20 fixes the final ones.
+- [x] The String Catalog exists, and the first user-facing strings go through it.
+- [x] CI runs the Rust tests and the Xcode build on a macOS runner for every PR.
 
 ## M2: first path through menu, engine, and CLI
 
@@ -154,12 +154,12 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 05.
 
-- [ ] On a clean install, "Keep awake for 1 hour" starts a session with no admin prompt, and `pmset -g assertions` shows an assertion named "Phin: …".
-- [ ] "Stop keeping awake" removes the assertion, and so does the end of the hour.
-- [ ] "Your Mac is awake" appears only after the assertion is confirmed. An injected assertion failure shows in the menu, and the session doesn't claim to be active.
-- [ ] The menu says "Keep the lid open", because lid-closed mode isn't set up yet.
-- [ ] The menu bar shows the empty glass when Phin is off. While it's brewing, it shows the glass and a pill with the time left, as `HH:MM` rounded up.
-- [ ] Engine tests cover start, stop, and expiry with a fake clock.
+- [x] On a clean install, "Keep awake for 1 hour" starts a session with no admin prompt, and `pmset -g assertions` shows an assertion named "Phin: …".
+- [x] "Stop keeping awake" removes the assertion, and so does the end of the hour.
+- [x] "Your Mac is awake" appears only after the assertion is confirmed. An injected assertion failure shows in the menu, and the session doesn't claim to be active.
+- [x] The menu says "Keep the lid open", because lid-closed mode isn't set up yet.
+- [x] The menu bar shows the empty glass when Phin is off. While it's brewing, it shows the glass and a pill with the time left, as `HH:MM` rounded up.
+- [x] Engine tests cover start, stop, and expiry with a fake clock.
 
 ### 07 · `phin status` over the socket
 

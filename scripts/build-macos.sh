@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIGURATION="${CONFIGURATION:-Debug}"
+export CONFIGURATION
 "$ROOT/scripts/generate-xcode-project.sh"
 xcodebuild \
   -project "$ROOT/apps/macos/Phin.xcodeproj" \

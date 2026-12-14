@@ -1,54 +1,150 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "menu.bar_accessibility" : {
-      "comment" : "VoiceOver label for the menu bar icon",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phin"
+  "sourceLanguage": "en",
+  "strings": {
+    "menu.bar_accessibility": {
+      "comment": "VoiceOver label for the menu bar icon",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin"
           }
         }
       }
     },
-    "menu.keep_awake.hour" : {
-      "comment" : "Starts the default one-hour session",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep awake for 1 hour"
+    "menu.keep_awake.hour": {
+      "comment": "Starts the default one-hour session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake for 1 hour"
           }
         }
       }
     },
-    "welcome.body" : {
-      "comment" : "First-launch explanation",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find Phin in your Mac's menu bar whenever you want to keep it awake."
+    "welcome.body": {
+      "comment": "First-launch explanation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find Phin in your Mac's menu bar whenever you want to keep it awake."
           }
         }
       }
     },
-    "welcome.title" : {
-      "comment" : "First-launch title",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welcome to Phin"
+    "welcome.title": {
+      "comment": "First-launch title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Phin"
+          }
+        }
+      }
+    },
+    "menu.assertion_failed.body": {
+      "comment": "Explanation after Phin fails to start a power assertion",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power assertion couldn't be created."
+          }
+        }
+      }
+    },
+    "menu.assertion_failed.title": {
+      "comment": "Title after Phin fails to start a power assertion",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't keep your Mac awake"
+          }
+        }
+      }
+    },
+    "menu.awake.title": {
+      "comment": "Title shown only after macOS confirms the power assertion",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac is awake"
+          }
+        }
+      }
+    },
+    "menu.keep_lid_open": {
+      "comment": "Lid guidance while lid-closed mode is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the lid open"
+          }
+        }
+      }
+    },
+    "menu.lid_not_setup": {
+      "comment": "Reason lid-closed mode is unavailable before setup exists",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid-closed mode isn't set up yet."
+          }
+        }
+      }
+    },
+    "menu.starting": {
+      "comment": "Shown while macOS is being asked to confirm the power assertion",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        }
+      }
+    },
+    "menu.stop": {
+      "comment": "Stops the active keep-awake session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop keeping awake"
+          }
+        }
+      }
+    },
+    "menu.time_left_format": {
+      "comment": "Format for the remaining time in the awake menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

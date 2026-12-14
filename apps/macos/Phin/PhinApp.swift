@@ -2,12 +2,13 @@ import SwiftUI
 
 @main
 struct PhinApp: App {
+    @StateObject private var model = PhinAppModel()
+
     var body: some Scene {
         MenuBarExtra {
-            WelcomePopoverView()
+            PhinPopoverView(model: model)
         } label: {
-            Image(systemName: "cup.and.saucer")
-                .accessibilityLabel(Text("menu.bar_accessibility"))
+            MenuBarLabelView(model: model)
         }
         .menuBarExtraStyle(.window)
     }

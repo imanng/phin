@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct WelcomePopoverView: View {
-    private let accent = Color(red: 111 / 255, green: 78 / 255, blue: 55 / 255)
+    let startAction: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Image(systemName: "cup.and.saucer")
                 .font(.system(size: 42))
-                .foregroundStyle(accent)
+                .foregroundStyle(PhinTheme.accent)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 6)
 
@@ -19,12 +19,11 @@ struct WelcomePopoverView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Button("menu.keep_awake.hour") {
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(accent)
-            .frame(maxWidth: .infinity)
+            Button("menu.keep_awake.hour", action: startAction)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(PhinTheme.accent)
+                .frame(maxWidth: .infinity)
         }
         .padding(18)
         .frame(width: 380)
@@ -32,5 +31,5 @@ struct WelcomePopoverView: View {
 }
 
 #Preview {
-    WelcomePopoverView()
+    WelcomePopoverView(startAction: {})
 }

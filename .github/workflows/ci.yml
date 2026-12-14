@@ -43,6 +43,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Install pinned Rust toolchain
+        run: ./scripts/install-rustup.sh
+
       - name: Install pinned XcodeGen
         run: ./scripts/install-xcodegen.sh
 

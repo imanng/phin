@@ -38,11 +38,17 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Phin
+      - path: Generated/UniFFI/phin_ffi.swift
       - path: LaunchDaemons/dev.anng.phin.helper.plist
         buildPhase:
           copyFiles:
             destination: wrapper
             subpath: Contents/Library/LaunchDaemons
+      - path: Generated/bin/phin
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Helpers
     dependencies:
       - target: PhinHelper
         embed: true
@@ -50,6 +56,7 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/MacOS
+      - sdk: IOKit.framework
     info:
       path: Generated/Phin-Info.plist
       properties:
@@ -67,7 +74,12 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.anng.phin
         PRODUCT_NAME: Phin
+        SWIFT_INCLUDE_PATHS: "$(PROJECT_DIR)/Generated/UniFFI/include"
+        OTHER_LDFLAGS: "$(inherited) -lphin_ffi"
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+          LIBRARY_SEARCH_PATHS: "$(PROJECT_DIR)/../../target/debug"
+        Release:
+          LIBRARY_SEARCH_PATHS: "$(PROJECT_DIR)/../../target/release"
     scheme: {}

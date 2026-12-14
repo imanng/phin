@@ -1,0 +1,48 @@
+# Slice 06 evidence: one-hour menu session path
+
+Recorded: 2026-12-14T11:13:44Z
+Hardware/OS:
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName:		macOS
+  ProductVersion:		27.2.1
+  BuildVersion:		26B131
+
+## Required verification commands
+
+$ cargo fmt --all -- --check
+pass (no output)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+$ cargo test --locked --workspace
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo build --locked --workspace
+pass
+$ scripts/generate-xcode-project.sh
+pass: generated apps/macos/Phin.xcodeproj
+$ scripts/build-macos.sh
+  ** BUILD SUCCEEDED **
+  Built Phin (Debug). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug
+
+## Embedded CLI
+$ .build/DerivedData/Build/Products/Debug/Phin.app/Contents/Helpers/phin version
+  phin 0.1.0
+
+## Assertion creation and expiry on hardware
+$ PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=5 Phin
+  while active:    pid 58528(Phin): [0x00002ecc00019266] 00:00:01 PreventUserIdleSystemSleep named: "Phin: Keep awake"  
+  after expiry: no Phin assertion remains (pass)
+
+## Injected assertion failure
+$ PHIN_DEBUG_AUTOSTART=1 PHIN_FAIL_POWER_ASSERTION=1 Phin
+  app remained running and no Phin assertion exists (pass)
+
+Engine unit tests cover start, manual stop, expiry on a fake continuous clock, assertion failure, duplicate start, and stale apply completion.
+A local SwiftUI harness with the bundled strings rendered the welcome, awake, and stopped menu states, plus the template glyph states, for visual inspection.
+macOS assistive/screen-recording permission was unavailable in this shell, so the physical click-through wasn't automated; the menu buttons call the same model actions exercised by the harness and runtime checks.

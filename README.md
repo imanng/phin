@@ -29,19 +29,21 @@ cargo test --locked --workspace
 cargo build --locked --workspace
 ```
 
-Generate and build the macOS app and helper without code signing:
+Generate the UniFFI bindings and build the macOS app, embedded CLI, and helper without code signing:
 
 ```bash
 ./scripts/build-macos.sh
 ```
 
-The generated project is ignored and can be regenerated at any time:
+The generated project, Swift bindings, and staged CLI are ignored and can be regenerated at any time:
 
 ```bash
 ./scripts/generate-xcode-project.sh
 ```
 
-The unsigned debug app is written under `.build/DerivedData/Build/Products/Debug/`.
+The unsigned debug app is written under `.build/DerivedData/Build/Products/Debug/`. The embedded CLI is at `Phin.app/Contents/Helpers/phin`.
+
+For local slice 06 verification, debug builds accept three test-only environment variables: `PHIN_DEBUG_AUTOSTART=1` starts the menu session without a click, `PHIN_SESSION_DURATION_SECONDS=5` shortens it, and `PHIN_FAIL_POWER_ASSERTION=1` injects an assertion failure. None of these hooks exist in release builds.
 
 ## Repository layout
 
