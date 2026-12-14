@@ -1,0 +1,215 @@
+# Slice 08 evidence: durations, caps, grace, end actions, display assertions, and menu states
+
+Recorded: 2026-12-14T15:35:00Z
+
+Hardware/OS:
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+  Power during runtime checks: Battery Power, about 64-71%, discharging
+  Displays: built-in Liquid Retina XDR display only; no external display
+
+## Required verification commands
+
+$ cargo fmt --all -- --check
+pass (no output)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+$ cargo test --locked --workspace
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+  test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+  test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo build --locked --workspace
+pass
+$ scripts/generate-xcode-project.sh
+pass: regenerated the UniFFI bindings and Xcode project
+$ scripts/build-macos.sh
+  ** BUILD SUCCEEDED **
+  Built Phin (Debug). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug
+
+The only Xcode diagnostic was the existing informational AppIntents metadata warning: no AppIntents.framework dependency is present.
+
+## Engine coverage
+
+The 22 phin-core fake-clock tests pass. Slice-08 cases include:
+  overlapping_sessions_share_one_awake_period_and_assertion
+  the_general_cap_defaults_to_twelve_hours
+  no_limit_is_available_on_power_but_battery_uses_the_twelve_hour_default
+  plugging_in_clears_a_no_limit_battery_cap_warning
+  a_sixty_second_warning_precedes_the_cap_and_the_cap_stops_without_grace
+  a_cap_stop_skips_grace_but_still_runs_the_end_action
+  plus_thirty_extends_a_timed_user_session
+  plus_thirty_does_not_add_a_timer_to_an_untimed_session
+  plus_thirty_and_refresh_are_clamped_at_the_awake_period_cap
+  natural_expiry_holds_the_confirmed_power_effect_for_three_minutes_of_grace
+  grace_is_included_in_the_awake_period_cap
+  starting_during_grace_continues_the_same_awake_period_and_cap
+  clicked_stops_skip_grace_and_end_actions
+  lock_screen_runs_at_natural_expiry_while_grace_keeps_the_mac_awake
+  sleep_now_skips_grace_and_runs_after_releasing_the_power_effect
+  user_sessions_hold_a_display_assertion_only_while_the_lid_is_open
+  keep_screen_off_never_creates_a_display_assertion
+  deadlines_follow_the_continuous_clock_across_a_sleep_time_jump
+  an_until_deadline_crossing_midnight_keeps_the_matching_continuous_deadline
+  stale_power_effect_results_are_released_after_a_stop
+  untimed_user_sessions_have_no_own_deadline_and_do_not_expire
+
+Golden/IPC tests also pass for timed active output, untimed uncapped output ("Until you stop it"), capped untimed output ("Stops by {time} at the latest"), cap-warning output, grace output, JSON shapes, and watch transitions through grace to final idle.
+
+## Live runtime: display assertion, natural expiry, grace, final idle
+
+Command shape:
+  PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=5 Phin.app/Contents/MacOS/Phin
+
+Active status:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T13:26:11Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T01:26:06Z"}
+  Your Mac is awake
+  0h 1m left
+  Keep the lid open
+
+Active assertions:
+  PreventUserIdleDisplaySleep    1
+  PreventUserIdleSystemSleep     1
+  Phin: Keep awake
+  Phin: Keep the screen on
+
+Grace status after natural expiry:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[],"stopping":null,"last_stop":{"at":"2026-12-14T13:26:11Z","reason":"timer","detail":"the session timer ended"},"cap_ends_at":"2026-12-15T01:26:06Z","grace_ends_at":"2026-12-14T13:29:11Z"}
+  Your Mac is awake
+  Normal sleep resumes in 0h 3m.
+  Keep the lid open
+
+During grace:
+  PreventUserIdleDisplaySleep was 0 and no Phin display assertion remained.
+  Phin: Keep awake remained held.
+
+After the three-minute grace period:
+  {"awake":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[],"stopping":null,"last_stop":{"at":"2026-12-14T13:26:11Z","reason":"timer","detail":"the session timer ended"}}
+  Phin is off
+  Keep the lid open
+  No Phin idle or display assertion remained.
+
+This is also the hardware check for the default "Sleep as usual" end action: natural expiry did not lock or force sleep; it held only the confirmed idle assertion through grace, then released it.
+
+## Live runtime: 60-second cap warning and cap stop without grace
+
+Command shape:
+  PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=120 PHIN_GENERAL_CAP_SECONDS=65 Phin.app/Contents/MacOS/Phin
+
+Before the warning:
+  state was active; the requested 120-second end was clamped to the cap at 2026-12-14T14:40:44Z.
+
+Warning status 57 seconds before the cap:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"warning","ends_at":"2026-12-14T14:40:44Z"}],"stopping":{"in_s":57,"reason":"max_time","detail":"the awake-time limit is near"},"last_stop":null,"cap_ends_at":"2026-12-14T14:40:44Z"}
+  Your Mac is awake
+  Phin will stop in 57 seconds. The awake-time limit is near.
+  Keep the lid open
+  Both Phin idle and display assertions were still held.
+
+Immediately after the cap:
+  {"awake":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[],"stopping":null,"last_stop":{"at":"2026-12-14T14:40:44Z","reason":"max_time","detail":"the awake-time limit was reached"}}
+  Phin is off
+  Keep the lid open
+  No Phin assertion remained and no grace period was entered.
+
+## Live runtime: stored general-cap preference
+
+With no existing dev.anng.phin cap defaults, the test wrote phin.generalCapSeconds=65 and phin.generalCapChoice=12h, launched a 10-second debug session without PHIN_GENERAL_CAP_SECONDS, then restored the missing defaults afterward.
+
+Status showed the stored cap in force:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T15:29:06Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-14T15:30:01Z"}
+
+Outcome: PASS. Preferences written through the same keys used by the Settings controls are read by the app at launch.
+
+## Live runtime: Keep the screen on
+
+With the default keep-screen preference and lid open, pmset showed both:
+  PreventUserIdleSystemSleep named "Phin: Keep awake"
+  PreventUserIdleDisplaySleep named "Phin: Keep the screen on"
+
+With the debug preference override PHIN_KEEP_SCREEN_ON=0:
+  PreventUserIdleDisplaySleep was 0
+  Phin: Keep awake remained present
+  no Phin display assertion was created
+
+Engine tests cover the lid-open condition: the display assertion is released when the lid closes, recreated when it opens, and never created when the preference is off.
+
+## Hardware end action: Lock the screen
+
+Method: the app invokes the private long-standing SACLockScreenImmediate symbol from /System/Library/PrivateFrameworks/login.framework/Versions/Current/login with dlopen/dlsym. No helper is involved.
+
+Command shape:
+  PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=3 PHIN_END_ACTION=lockScreen Phin.app/Contents/MacOS/Phin
+
+Active before expiry:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T15:08:04Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T03:08:01Z"}
+
+After natural expiry:
+  status entered grace with grace_ends_at=2026-12-14T15:11:05Z
+  the display assertion was released
+  Phin: Keep awake remained held
+  a distributed-notification monitor observed:
+    event=com.apple.screenIsLocked
+  lock_event_observed=yes
+  CGSessionCopyCurrentDictionary then contained CGSSessionScreenIsLocked=1
+
+Outcome: PASS. The lock happened at natural expiry while the idle assertion kept the Mac awake through grace.
+
+## Hardware end action: Sleep now
+
+Method: the app launches `/usr/bin/pmset sleepnow` directly with fixed arguments. The privileged helper is not installed or involved.
+
+Command shape:
+  PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=3 PHIN_END_ACTION=sleepNow Phin.app/Contents/MacOS/Phin
+
+Before expiry:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T15:08:44Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T03:08:41Z"}
+
+At natural expiry:
+  status became idle with last_stop.reason=timer and no grace
+  no Phin assertion remained
+  the pmset child printed "Sleeping now..."
+  the workspace monitor observed event=NSWorkspace.willSleepNotification
+
+Power log after the test process exited:
+  2026-12-14 22:09:15 +0700 Sleep  Entering Sleep state due to 'Software Sleep pid=42399':TCPKeepAlive=active Using Batt (Charge:65%)
+  2026-12-14 22:16:22 +0700 Wake   Wake from Deep Idle [CDNVA] : due to MTP.DOCK.CHANNELS.AP0.IRQ RTP.keyboard/UserActivity Assertion Using BATT (Charge:65%)
+
+Outcome: PASS. Sleep now worked on hardware without the helper; the method is `/usr/bin/pmset sleepnow` launched by the app.
+
+## Menu and popover state inspection
+
+A temporary SwiftUI rendering harness compiled the production popover/menu views against the production engine model and rendered them at the specified 380 pt popover width in light and dark appearances. Inspected states:
+  off with the selected one-hour start row and white disclosure chevron
+  off with No timer selected, including "Phin still follows your safety limits."
+  active timed: "Your Mac is awake", time left, lid guidance, "+30 min", and "Stop keeping awake"
+  untimed on battery: "Stops by {time} at the latest" and no "+30 min"
+  cap warning: orange inline warning with the remaining seconds and "The awake-time limit is near."
+  grace: "Normal sleep resumes in {time left}."
+  menu bar off, timed HH:MM pill, untimed ∞ pill, grace 00:03-style pill, and orange warning pill
+
+Light and dark captures were inspected. Accent-colored text uses the specified darker light-mode brown and lighter dark-mode brown so it remains legible. The static menu-bar drop is shown while brewing and omitted when off or in grace. VoiceOver strings now use spoken durations rather than the compact pill format.
+
+The native disclosure menu is a standard SwiftUI Menu populated from all four duration choices. Assistive-access automation was not available to open that system menu in the harness; the closed row and all states above were rendered and inspected, while duration/session behavior is covered by the engine and integration tests.
+
+## Notes
+
+  - The machine stayed on battery for the runtime checks. The power-adapter side of No limit and plugging-in recovery is covered by fake-clock engine tests rather than a physical charger transition.
+  - Overlapping sessions are exercised directly at the engine seam. The UI still exposes one user-controlled session flow; additional overlapping callers arrive with the CLI/agent slices.
+  - The Settings scene is intentionally narrow for this slice: end action, Keep the screen on, and Stay awake for at most. The full five-tab Settings window remains later milestone work.
+
+PASS: slice 08 runtime, hardware end-action, engine, CLI/IPC, build, and visual-state checks completed.

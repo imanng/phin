@@ -11,5 +11,9 @@ struct PhinApp: App {
             MenuBarLabelView(model: model)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            PhinSettingsView(model: model)
+        }
     }
 }

@@ -1,18 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "menu.bar_accessibility": {
-      "comment": "VoiceOver label for the menu bar icon",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phin"
-          }
-        }
-      }
-    },
     "menu.keep_awake.hour": {
       "comment": "Starts the default one-hour session",
       "extractionState": "manual",
@@ -141,6 +129,510 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ left"
+          }
+        }
+      }
+    },
+    "menu.keep_awake.30m": {
+      "comment": "Starts a thirty-minute session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake for 30 minutes"
+          }
+        }
+      }
+    },
+    "menu.keep_awake.2h": {
+      "comment": "Starts a two-hour session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake for 2 hours"
+          }
+        }
+      }
+    },
+    "menu.keep_awake.no_timer": {
+      "comment": "Starts an untimed session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake with no timer"
+          }
+        }
+      }
+    },
+    "menu.duration.30m": {
+      "comment": "Duration choice for thirty minutes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minutes"
+          }
+        }
+      }
+    },
+    "menu.duration.1h": {
+      "comment": "Duration choice for one hour",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
+    "menu.duration.2h": {
+      "comment": "Duration choice for two hours",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 hours"
+          }
+        }
+      }
+    },
+    "menu.duration.no_timer": {
+      "comment": "Duration choice without a timer",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No timer"
+          }
+        }
+      }
+    },
+    "menu.duration.choose": {
+      "comment": "Accessibility label for the duration picker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose keep-awake duration"
+          }
+        }
+      }
+    },
+    "menu.no_timer_limits_note": {
+      "comment": "Note shown when No timer is selected",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin still follows your safety limits."
+          }
+        }
+      }
+    },
+    "menu.plus_30": {
+      "comment": "Extends a timed user session by thirty minutes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30 min"
+          }
+        }
+      }
+    },
+    "menu.grace_format": {
+      "comment": "Time remaining in the end-of-session grace period",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal sleep resumes in %@."
+          }
+        }
+      }
+    },
+    "menu.stops_by_format": {
+      "comment": "Latest possible stop time for an untimed but capped session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops by %@ at the latest"
+          }
+        }
+      }
+    },
+    "menu.until_you_stop": {
+      "comment": "Shown for an uncapped untimed session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until you stop it"
+          }
+        }
+      }
+    },
+    "menu.bar_accessibility.off": {
+      "comment": "VoiceOver label while Phin is off",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin, off"
+          }
+        }
+      }
+    },
+    "menu.bar_accessibility.awake": {
+      "comment": "VoiceOver label while Phin is awake without a countdown",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin, awake"
+          }
+        }
+      }
+    },
+    "menu.bar_accessibility.time_left": {
+      "comment": "VoiceOver label with countdown text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin, %@ left"
+          }
+        }
+      }
+    },
+    "menu.bar_accessibility.latest": {
+      "comment": "VoiceOver label for a capped untimed session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin, awake, stops by %@ at the latest"
+          }
+        }
+      }
+    },
+    "menu.bar_accessibility.untimed": {
+      "comment": "VoiceOver label for an uncapped untimed session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin, awake until you stop it"
+          }
+        }
+      }
+    },
+    "menu.settings": {
+      "comment": "Opens Phin settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        }
+      }
+    },
+    "settings.title": {
+      "comment": "Settings window title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin Settings"
+          }
+        }
+      }
+    },
+    "settings.app_behavior": {
+      "comment": "Settings section for app behavior",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App behavior"
+          }
+        }
+      }
+    },
+    "settings.end_action": {
+      "comment": "End action setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a session ends"
+          }
+        }
+      }
+    },
+    "settings.end_action.sleep_as_usual": {
+      "comment": "End action that allows normal sleep",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep as usual"
+          }
+        }
+      }
+    },
+    "settings.end_action.lock_screen": {
+      "comment": "End action that locks the screen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the screen"
+          }
+        }
+      }
+    },
+    "settings.end_action.sleep_now": {
+      "comment": "End action that sleeps immediately",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep now"
+          }
+        }
+      }
+    },
+    "settings.keep_screen_on": {
+      "comment": "Display sleep assertion setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the screen on"
+          }
+        }
+      }
+    },
+    "settings.keep_screen_on.detail": {
+      "comment": "Explanation of the keep-screen setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While the lid is open, sessions you start from the app keep the display on too."
+          }
+        }
+      }
+    },
+    "settings.safety_limits": {
+      "comment": "Settings section for safety limits",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety limits"
+          }
+        }
+      }
+    },
+    "settings.general_cap": {
+      "comment": "General awake-time cap setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay awake for at most"
+          }
+        }
+      }
+    },
+    "settings.cap.4h": {
+      "comment": "Four-hour general cap",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 hours"
+          }
+        }
+      }
+    },
+    "settings.cap.8h": {
+      "comment": "Eight-hour general cap",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 hours"
+          }
+        }
+      }
+    },
+    "settings.cap.12h": {
+      "comment": "Twelve-hour general cap",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 hours"
+          }
+        }
+      }
+    },
+    "settings.cap.24h": {
+      "comment": "Twenty-four-hour general cap",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours"
+          }
+        }
+      }
+    },
+    "settings.cap.none": {
+      "comment": "No general cap while on power",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
+          }
+        }
+      }
+    },
+    "settings.cap.no_limit_power_note": {
+      "comment": "Explanation of the no-limit cap",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit applies only while your Mac is on power. On battery, Phin uses the 12-hour default."
+          }
+        }
+      }
+    },
+    "menu.warning.format": {
+      "comment": "Warning with countdown and reason detail",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin will stop in %@. %@"
+          }
+        }
+      }
+    },
+    "menu.warning.max_time.detail": {
+      "comment": "Detail for the general time-limit warning",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The awake-time limit is near."
+          }
+        }
+      }
+    },
+    "menu.warning.generic.detail": {
+      "comment": "Generic warning detail",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session is ending."
+          }
+        }
+      }
+    },
+    "menu.countdown.one_minute": {
+      "comment": "Countdown text for one minute",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        }
+      }
+    },
+    "menu.countdown.minutes": {
+      "comment": "Countdown text for multiple minutes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u minutes"
+          }
+        }
+      }
+    },
+    "menu.countdown.one_second": {
+      "comment": "Countdown text for one second",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 second"
+          }
+        }
+      }
+    },
+    "menu.countdown.seconds": {
+      "comment": "Countdown text for multiple seconds",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u seconds"
           }
         }
       }

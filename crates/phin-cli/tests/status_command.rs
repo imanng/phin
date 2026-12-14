@@ -6,9 +6,16 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use phin_core::PhinEngine;
+use phin_core::{EngineTime, PhinEngine};
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+fn at(continuous_ms: u64, unix_ms: u64) -> EngineTime {
+    EngineTime {
+        continuous_ms,
+        unix_ms,
+    }
+}
 
 fn temp_socket_path() -> PathBuf {
     let nanos = SystemTime::now()
@@ -117,14 +124,17 @@ fn status_watch_prints_the_initial_json_report_and_each_change() {
     wait_for_lines(&output_path, 1);
     {
         let mut engine = engine.lock().unwrap();
-        let effects = engine.start_user_session(3_600, 1_000, 1_796_516_640_000);
+        let effects = engine.start_user_session(Some(3_600), at(1_000, 1_796_516_640_000));
         let phin_core::EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
             panic!("expected an assertion creation effect");
         };
-        engine.idle_assertion_applied(effect_id, 42, 1_500);
+        engine.idle_assertion_applied(effect_id, 42, at(1_500, 1_796_516_640_500));
     }
     wait_for_lines(&output_path, 2);
-    engine.lock().unwrap().stop_all_sessions(2_000);
+    engine
+        .lock()
+        .unwrap()
+        .stop_all_sessions(at(2_000, 1_796_516_641_000));
     let stdout = wait_for_lines(&output_path, 3);
     child.kill().unwrap();
     child.wait().unwrap();
@@ -176,4 +186,62 @@ fn version_prints_the_embedded_cli_version() {
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(String::from_utf8(output.stdout).unwrap(), "phin 0.1.0\n");
+}
+
+#[test]
+fn status_watch_prints_the_grace_and_final_idle_transitions() {
+    let socket_path = temp_socket_path();
+    let engine = Arc::new(Mutex::new(PhinEngine::new()));
+    let server = phin_ipc::PhinSocketServer::start(&socket_path, Arc::clone(&engine)).unwrap();
+    let output_path = socket_path
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("watch-grace.out");
+    let output_file = File::create(&output_path).unwrap();
+    let mut child = phin_command(&socket_path)
+        .args(["status", "--json", "--watch"])
+        .stdout(Stdio::from(output_file))
+        .spawn()
+        .unwrap();
+
+    wait_for_lines(&output_path, 1);
+    {
+        let mut engine = engine.lock().unwrap();
+        let effects = engine.start_user_session(Some(1), at(1_000, 1_796_516_640_000));
+        let phin_core::EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, at(1_100, 1_796_516_640_100));
+    }
+    wait_for_lines(&output_path, 2);
+    engine.lock().unwrap().tick(at(2_000, 1_796_516_641_000));
+    wait_for_lines(&output_path, 3);
+    engine.lock().unwrap().tick(at(182_000, 1_796_516_821_000));
+    let stdout = wait_for_lines(&output_path, 4);
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let reports = stdout
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(reports.len(), 4, "unexpected output: {stdout}");
+    assert_eq!(reports[1]["awake"], true);
+    assert_eq!(reports[1]["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(reports[2]["awake"], true);
+    assert_eq!(reports[2]["sessions"].as_array().unwrap().len(), 0);
+    assert!(reports[2]["grace_ends_at"].is_string());
+    assert_eq!(reports[3]["awake"], false);
+    assert!(reports[3].get("grace_ends_at").is_none());
+
+    let cleanup_root = socket_path
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    drop(server);
+    std::fs::remove_dir_all(cleanup_root).unwrap();
 }

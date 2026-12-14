@@ -5,9 +5,7 @@ struct WelcomePopoverView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "cup.and.saucer")
-                .font(.system(size: 42))
-                .foregroundStyle(PhinTheme.accent)
+            PhinBrandMark(size: 48)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 6)
 

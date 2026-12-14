@@ -10,11 +10,28 @@ pub fn phin_version() -> String {
     phin_core::version().to_owned()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct EngineTime {
+    pub continuous_ms: u64,
+    pub unix_ms: u64,
+}
+
+impl From<EngineTime> for phin_core::EngineTime {
+    fn from(value: EngineTime) -> Self {
+        Self {
+            continuous_ms: value.continuous_ms,
+            unix_ms: value.unix_ms,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum SessionLifecycleState {
     Idle,
     Starting,
     Active,
+    Warning,
+    Grace,
 }
 
 impl From<phin_core::SessionLifecycleState> for SessionLifecycleState {
@@ -23,19 +40,109 @@ impl From<phin_core::SessionLifecycleState> for SessionLifecycleState {
             phin_core::SessionLifecycleState::Idle => Self::Idle,
             phin_core::SessionLifecycleState::Starting => Self::Starting,
             phin_core::SessionLifecycleState::Active => Self::Active,
+            phin_core::SessionLifecycleState::Warning => Self::Warning,
+            phin_core::SessionLifecycleState::Grace => Self::Grace,
         }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum LidGuidance {
-    KeepOpenNotSetUp,
+pub enum SessionState {
+    Starting,
+    Active,
+    Warning,
 }
 
-impl From<phin_core::LidGuidance> for LidGuidance {
-    fn from(value: phin_core::LidGuidance) -> Self {
+impl From<phin_core::SessionState> for SessionState {
+    fn from(value: phin_core::SessionState) -> Self {
         match value {
-            phin_core::LidGuidance::KeepOpenNotSetUp => Self::KeepOpenNotSetUp,
+            phin_core::SessionState::Starting => Self::Starting,
+            phin_core::SessionState::Active => Self::Active,
+            phin_core::SessionState::Warning => Self::Warning,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum SessionOwner {
+    User,
+}
+
+impl From<phin_core::SessionOwner> for SessionOwner {
+    fn from(value: phin_core::SessionOwner) -> Self {
+        match value {
+            phin_core::SessionOwner::User => Self::User,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PowerSource {
+    Unknown,
+    PowerAdapter,
+    Battery,
+}
+
+impl From<PowerSource> for phin_core::PowerSource {
+    fn from(value: PowerSource) -> Self {
+        match value {
+            PowerSource::Unknown => Self::Unknown,
+            PowerSource::PowerAdapter => Self::PowerAdapter,
+            PowerSource::Battery => Self::Battery,
+        }
+    }
+}
+
+impl From<phin_core::PowerSource> for PowerSource {
+    fn from(value: phin_core::PowerSource) -> Self {
+        match value {
+            phin_core::PowerSource::Unknown => Self::Unknown,
+            phin_core::PowerSource::PowerAdapter => Self::PowerAdapter,
+            phin_core::PowerSource::Battery => Self::Battery,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum EndAction {
+    SleepAsUsual,
+    LockScreen,
+    SleepNow,
+}
+
+impl From<EndAction> for phin_core::EndAction {
+    fn from(value: EndAction) -> Self {
+        match value {
+            EndAction::SleepAsUsual => Self::SleepAsUsual,
+            EndAction::LockScreen => Self::LockScreen,
+            EndAction::SleepNow => Self::SleepNow,
+        }
+    }
+}
+
+impl From<phin_core::EndAction> for EndAction {
+    fn from(value: phin_core::EndAction) -> Self {
+        match value {
+            phin_core::EndAction::SleepAsUsual => Self::SleepAsUsual,
+            phin_core::EndAction::LockScreen => Self::LockScreen,
+            phin_core::EndAction::SleepNow => Self::SleepNow,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum StopReason {
+    Timer,
+    UserStop,
+    MaxTime,
+}
+
+impl From<phin_core::StopReason> for StopReason {
+    fn from(value: phin_core::StopReason) -> Self {
+        match value {
+            phin_core::StopReason::Timer => Self::Timer,
+            phin_core::StopReason::UserStop => Self::UserStop,
+            phin_core::StopReason::MaxTime => Self::MaxTime,
         }
     }
 }
@@ -50,6 +157,16 @@ pub enum EngineEffect {
         effect_id: u64,
         assertion_id: u32,
     },
+    CreateDisplaySleepAssertion {
+        effect_id: u64,
+        assertion_name: String,
+    },
+    ReleaseDisplaySleepAssertion {
+        effect_id: u64,
+        assertion_id: u32,
+    },
+    LockScreen,
+    SleepNow,
 }
 
 impl From<phin_core::EngineEffect> for EngineEffect {
@@ -69,25 +186,96 @@ impl From<phin_core::EngineEffect> for EngineEffect {
                 effect_id,
                 assertion_id,
             },
+            phin_core::EngineEffect::CreateDisplaySleepAssertion {
+                effect_id,
+                assertion_name,
+            } => Self::CreateDisplaySleepAssertion {
+                effect_id,
+                assertion_name,
+            },
+            phin_core::EngineEffect::ReleaseDisplaySleepAssertion {
+                effect_id,
+                assertion_id,
+            } => Self::ReleaseDisplaySleepAssertion {
+                effect_id,
+                assertion_id,
+            },
+            phin_core::EngineEffect::LockScreen => Self::LockScreen,
+            phin_core::EngineEffect::SleepNow => Self::SleepNow,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LidGuidance {
+    KeepOpenNotSetUp,
+}
+
+impl From<phin_core::LidGuidance> for LidGuidance {
+    fn from(value: phin_core::LidGuidance) -> Self {
+        match value {
+            phin_core::LidGuidance::KeepOpenNotSetUp => Self::KeepOpenNotSetUp,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct UserSessionSnapshot {
+pub struct SessionSnapshot {
     pub session_id: String,
+    pub owner: SessionOwner,
+    pub state: SessionState,
     pub started_at_continuous_ms: u64,
-    pub ends_at_continuous_ms: u64,
-    pub ends_at_unix_ms: u64,
+    pub started_at_unix_ms: u64,
+    pub ends_at_continuous_ms: Option<u64>,
+    pub ends_at_unix_ms: Option<u64>,
+    pub keeps_display_on: bool,
 }
 
-impl From<phin_core::UserSessionSnapshot> for UserSessionSnapshot {
-    fn from(value: phin_core::UserSessionSnapshot) -> Self {
+impl From<phin_core::SessionSnapshot> for SessionSnapshot {
+    fn from(value: phin_core::SessionSnapshot) -> Self {
         Self {
             session_id: value.session_id,
+            owner: value.owner.into(),
+            state: value.state.into(),
             started_at_continuous_ms: value.started_at_continuous_ms,
+            started_at_unix_ms: value.started_at_unix_ms,
             ends_at_continuous_ms: value.ends_at_continuous_ms,
             ends_at_unix_ms: value.ends_at_unix_ms,
+            keeps_display_on: value.keeps_display_on,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct StoppingSnapshot {
+    pub in_seconds: u64,
+    pub reason: StopReason,
+    pub detail: String,
+}
+
+impl From<phin_core::StoppingSnapshot> for StoppingSnapshot {
+    fn from(value: phin_core::StoppingSnapshot) -> Self {
+        Self {
+            in_seconds: value.in_seconds,
+            reason: value.reason.into(),
+            detail: value.detail,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LastStopSnapshot {
+    pub at_unix_ms: u64,
+    pub reason: StopReason,
+    pub detail: String,
+}
+
+impl From<phin_core::LastStopSnapshot> for LastStopSnapshot {
+    fn from(value: phin_core::LastStopSnapshot) -> Self {
+        Self {
+            at_unix_ms: value.at_unix_ms,
+            reason: value.reason.into(),
+            detail: value.detail,
         }
     }
 }
@@ -95,8 +283,19 @@ impl From<phin_core::UserSessionSnapshot> for UserSessionSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct EngineSnapshot {
     pub lifecycle: SessionLifecycleState,
-    pub user_session: Option<UserSessionSnapshot>,
+    pub sessions: Vec<SessionSnapshot>,
     pub lid_guidance: LidGuidance,
+    pub lid_closed: Option<bool>,
+    pub power_source: PowerSource,
+    pub end_action: EndAction,
+    pub keep_screen_on: bool,
+    pub awake_period_started_at_continuous_ms: Option<u64>,
+    pub cap_ends_at_continuous_ms: Option<u64>,
+    pub cap_ends_at_unix_ms: Option<u64>,
+    pub grace_ends_at_continuous_ms: Option<u64>,
+    pub grace_ends_at_unix_ms: Option<u64>,
+    pub stopping: Option<StoppingSnapshot>,
+    pub last_stop: Option<LastStopSnapshot>,
     pub last_error: Option<String>,
 }
 
@@ -104,8 +303,19 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
     fn from(value: phin_core::EngineSnapshot) -> Self {
         Self {
             lifecycle: value.lifecycle.into(),
-            user_session: value.user_session.map(Into::into),
+            sessions: value.sessions.into_iter().map(Into::into).collect(),
             lid_guidance: value.lid_guidance.into(),
+            lid_closed: value.lid_closed,
+            power_source: value.power_source.into(),
+            end_action: value.end_action.into(),
+            keep_screen_on: value.keep_screen_on,
+            awake_period_started_at_continuous_ms: value.awake_period_started_at_continuous_ms,
+            cap_ends_at_continuous_ms: value.cap_ends_at_continuous_ms,
+            cap_ends_at_unix_ms: value.cap_ends_at_unix_ms,
+            grace_ends_at_continuous_ms: value.grace_ends_at_continuous_ms,
+            grace_ends_at_unix_ms: value.grace_ends_at_unix_ms,
+            stopping: value.stopping.map(Into::into),
+            last_stop: value.last_stop.map(Into::into),
             last_error: value.last_error,
         }
     }
@@ -145,28 +355,55 @@ impl PhinEngineBridge {
 
     pub fn start_user_session(
         &self,
-        duration_seconds: u64,
-        now: u64,
-        unix_now_ms: u64,
+        duration_seconds: Option<u64>,
+        at: EngineTime,
     ) -> Vec<EngineEffect> {
         self.engine()
-            .start_user_session(duration_seconds, now, unix_now_ms)
+            .start_user_session(duration_seconds, at.into())
             .into_iter()
             .map(Into::into)
             .collect()
     }
 
-    pub fn stop_all_sessions(&self, now: u64) -> Vec<EngineEffect> {
+    pub fn start_user_session_until(
+        &self,
+        target_unix_ms: u64,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
         self.engine()
-            .stop_all_sessions(now)
+            .start_user_session_until(target_unix_ms, at.into())
             .into_iter()
             .map(Into::into)
             .collect()
     }
 
-    pub fn tick(&self, now: u64) -> Vec<EngineEffect> {
+    pub fn extend_user_session(&self, seconds: u64, at: EngineTime) -> Vec<EngineEffect> {
         self.engine()
-            .tick(now)
+            .extend_user_session(seconds, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn refresh_user_session(&self, duration_seconds: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .refresh_user_session(duration_seconds, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn stop_all_sessions(&self, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .stop_all_sessions(at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn tick(&self, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .tick(at.into())
             .into_iter()
             .map(Into::into)
             .collect()
@@ -176,10 +413,10 @@ impl PhinEngineBridge {
         &self,
         effect_id: u64,
         assertion_id: u32,
-        now: u64,
+        at: EngineTime,
     ) -> Vec<EngineEffect> {
         self.engine()
-            .idle_assertion_applied(effect_id, assertion_id, now)
+            .idle_assertion_applied(effect_id, assertion_id, at.into())
             .into_iter()
             .map(Into::into)
             .collect()
@@ -189,10 +426,72 @@ impl PhinEngineBridge {
         &self,
         effect_id: u64,
         message: String,
-        now: u64,
+        at: EngineTime,
     ) -> Vec<EngineEffect> {
         self.engine()
-            .idle_assertion_failed(effect_id, message, now)
+            .idle_assertion_failed(effect_id, message, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn display_assertion_applied(
+        &self,
+        effect_id: u64,
+        assertion_id: u32,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .display_assertion_applied(effect_id, assertion_id, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn display_assertion_failed(
+        &self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .display_assertion_failed(effect_id, message, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn power_source_changed(&self, source: PowerSource, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .power_source_changed(source.into(), at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn lid_state_changed(&self, closed: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .lid_state_changed(closed, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn set_end_action(&self, action: EndAction) {
+        self.engine().set_end_action(action.into());
+    }
+
+    pub fn set_general_cap(&self, seconds: Option<u64>, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .set_general_cap(seconds, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn set_keep_screen_on(&self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .set_keep_screen_on(enabled, at.into())
             .into_iter()
             .map(Into::into)
             .collect()
@@ -241,6 +540,13 @@ impl PhinEngineBridge {
 mod tests {
     use super::*;
 
+    fn at(continuous_ms: u64, unix_ms: u64) -> EngineTime {
+        EngineTime {
+            continuous_ms,
+            unix_ms,
+        }
+    }
+
     #[test]
     fn exposes_the_core_version() {
         assert_eq!(phin_version(), phin_core::version());
@@ -262,11 +568,11 @@ mod tests {
         engine
             .start_socket_server_at(socket_path_text.clone())
             .unwrap();
-        let effects = engine.start_user_session(3_600, 1_000, 1_796_516_640_000);
+        let effects = engine.start_user_session(Some(3_600), at(1_000, 1_796_516_640_000));
         let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
             panic!("expected an assertion creation effect");
         };
-        engine.idle_assertion_applied(effect_id, 42, 1_500);
+        engine.idle_assertion_applied(effect_id, 42, at(1_500, 1_796_516_640_500));
 
         let report = phin_ipc::request_status(&socket_path).unwrap();
 
@@ -286,7 +592,7 @@ mod tests {
     fn bridge_exposes_engine_commands_and_snapshots() {
         let engine = PhinEngineBridge::new();
 
-        let effects = engine.start_user_session(3_600, 1_000, 1_796_516_640_000);
+        let effects = engine.start_user_session(Some(3_600), at(1_000, 1_796_516_640_000));
 
         assert!(matches!(
             effects.first(),
@@ -294,8 +600,8 @@ mod tests {
         ));
         let snapshot = engine.snapshot();
         assert_eq!(snapshot.lifecycle, SessionLifecycleState::Starting);
-        let session = snapshot.user_session.expect("expected a user session");
+        let session = snapshot.sessions.first().expect("expected a user session");
         assert_eq!(session.session_id, "user-1");
-        assert_eq!(session.ends_at_unix_ms, 1_796_520_240_000);
+        assert_eq!(session.ends_at_unix_ms, Some(1_796_520_240_000));
     }
 }

@@ -1,1 +1,1 @@
-{"awake":true,"lid_closed":false,"lid_blocker":null,"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"ends_at":"2026-12-06T01:24:00Z"}],"stopping":null,"last_stop":null}
+{"awake":true,"lid":"unknown","lid_closed":false,"lid_blocker":null,"power":{"source":"unknown"},"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-06T01:24:00Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-06T12:24:00Z"}

@@ -181,13 +181,13 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 07.
 
-- [ ] The picker offers 30 minutes, 1 hour, 2 hours, and No timer. "+30 min" extends a timed session the user started.
-- [ ] Overlapping sessions share one awake period. The general cap defaults to 12 hours, and No limit is allowed only on power. A 60-second warning comes before the cap, and neither refreshes nor "+30 min" can go past it.
-- [ ] When the last session ends on its own, the confirmed power effect is held for up to three minutes. Clicked stops, "Sleep now", and safety stops skip this grace period.
-- [ ] The end actions work on hardware: sleep as usual, lock the screen, and sleep now. "Sleep now" works without the helper, and the method is recorded.
-- [ ] "Keep the screen on" holds the display assertion for sessions the user starts, only while the lid is open.
-- [ ] The glass levels and the pill follow [design spec §6.8](../261206-idea-and-design/phin-design-spec.md#68-menu-bar-countdown) for timed, untimed, and grace states, with a still drop while brewing. Untimed states show `∞` and "Stops by {time} at the latest", or "Until you stop it".
-- [ ] Deadlines use the continuous clock. Engine tests cover a time jump across sleep and wake, a refresh at the cap, and `--until` crossing midnight.
+- [x] The picker offers 30 minutes, 1 hour, 2 hours, and No timer. "+30 min" extends a timed session the user started.
+- [x] Overlapping sessions share one awake period. The general cap defaults to 12 hours, and No limit is allowed only on power. A 60-second warning comes before the cap, and neither refreshes nor "+30 min" can go past it.
+- [x] When the last session ends on its own, the confirmed power effect is held for up to three minutes. Clicked stops, "Sleep now", and safety stops skip this grace period.
+- [x] The end actions work on hardware: sleep as usual, lock the screen, and sleep now. "Sleep now" works without the helper, and the method is recorded.
+- [x] "Keep the screen on" holds the display assertion for sessions the user starts, only while the lid is open.
+- [x] The glass levels and the pill follow [design spec §6.8](../261206-idea-and-design/phin-design-spec.md#68-menu-bar-countdown) for timed, untimed, and grace states, with a still drop while brewing. Untimed states show `∞` and "Stops by {time} at the latest", or "Until you stop it".
+- [x] Deadlines use the continuous clock. Engine tests cover a time jump across sleep and wake, a refresh at the cap, and `--until` crossing midnight.
 
 ### 09 · Lid-open safety limits and warnings
 

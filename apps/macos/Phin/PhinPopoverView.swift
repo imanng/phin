@@ -7,7 +7,7 @@ struct PhinPopoverView: View {
     var body: some View {
         Group {
             switch model.snapshot.lifecycle {
-            case .starting, .active:
+            case .starting, .active, .warning, .grace:
                 AwakePopoverView(model: model)
             case .idle:
                 if hasStartedFirstSession {
@@ -15,7 +15,7 @@ struct PhinPopoverView: View {
                 } else {
                     WelcomePopoverView {
                         hasStartedFirstSession = true
-                        model.startOneHour()
+                        model.startDefaultSession()
                     }
                 }
             }
@@ -23,18 +23,51 @@ struct PhinPopoverView: View {
     }
 }
 
+struct PhinBrandMark: View {
+    var size: CGFloat = 28
+
+    var body: some View {
+        Image(nsImage: MenuBarGlyph.image(fillLevel: 0, showsDrop: false))
+            .renderingMode(.template)
+            .resizable()
+            .foregroundStyle(PhinTheme.accentText)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct PopoverHeader: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        HStack(spacing: 9) {
+            PhinBrandMark(size: 28)
+            Text("Phin")
+                .font(.system(size: 18, weight: .semibold))
+            Spacer()
+            Button("menu.settings") {
+                openSettings()
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .frame(minHeight: 32)
+    }
+}
+
 private struct MenuOffPopoverView: View {
     @ObservedObject var model: PhinAppModel
+    @AppStorage("phin.durationChoice") private var durationChoice = PhinDurationChoice.oneHour.rawValue
+
+    private var selectedDuration: PhinDurationChoice {
+        PhinDurationChoice(rawValue: durationChoice) ?? .oneHour
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "cup.and.saucer")
-                    .font(.system(size: 24))
-                    .foregroundStyle(PhinTheme.accent)
-                Text("Phin")
-                    .font(.system(size: 18, weight: .semibold))
-            }
+            PopoverHeader()
 
             if model.snapshot.lastError != nil {
                 HStack(alignment: .top, spacing: 10) {
@@ -54,13 +87,17 @@ private struct MenuOffPopoverView: View {
                 .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
             }
 
-            Button("menu.keep_awake.hour") {
-                model.startOneHour()
+            DurationStartRow(
+                selectedDuration: selectedDuration,
+                selectDuration: { durationChoice = $0.rawValue },
+                start: { model.startSession(selectedDuration) }
+            )
+
+            if selectedDuration == .noTimer {
+                Text("menu.no_timer_limits_note")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(PhinTheme.accent)
-            .frame(maxWidth: .infinity)
 
             LidGuidanceRow()
         }
@@ -69,42 +106,154 @@ private struct MenuOffPopoverView: View {
     }
 }
 
+private struct DurationStartRow: View {
+    let selectedDuration: PhinDurationChoice
+    let selectDuration: (PhinDurationChoice) -> Void
+    let start: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: start) {
+                Text(startTitleKey)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Rectangle()
+                .fill(.white.opacity(0.35))
+                .frame(width: 1, height: 25)
+
+            Menu {
+                ForEach(PhinDurationChoice.allCases) { choice in
+                    Button {
+                        selectDuration(choice)
+                    } label: {
+                        if choice == selectedDuration {
+                            Label(titleKey(for: choice), systemImage: "checkmark")
+                        } else {
+                            Text(titleKey(for: choice))
+                        }
+                    }
+                }
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .menuIndicator(.hidden)
+            .menuStyle(.borderlessButton)
+            .tint(.white)
+            .accessibilityLabel(Text("menu.duration.choose"))
+        }
+        .background(PhinTheme.accent, in: RoundedRectangle(cornerRadius: 13))
+    }
+
+    private var startTitleKey: LocalizedStringKey {
+        switch selectedDuration {
+        case .thirtyMinutes:
+            "menu.keep_awake.30m"
+        case .oneHour:
+            "menu.keep_awake.hour"
+        case .twoHours:
+            "menu.keep_awake.2h"
+        case .noTimer:
+            "menu.keep_awake.no_timer"
+        }
+    }
+
+    private func titleKey(for choice: PhinDurationChoice) -> LocalizedStringKey {
+        switch choice {
+        case .thirtyMinutes:
+            "menu.duration.30m"
+        case .oneHour:
+            "menu.duration.1h"
+        case .twoHours:
+            "menu.duration.2h"
+        case .noTimer:
+            "menu.duration.no_timer"
+        }
+    }
+}
+
 private struct AwakePopoverView: View {
     @ObservedObject var model: PhinAppModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "cup.and.saucer.fill")
-                    .font(.system(size: 24))
-                    .foregroundStyle(PhinTheme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    if model.snapshot.lifecycle == .active {
-                        Text("menu.awake.title")
-                            .font(.system(size: 21, weight: .semibold))
-                    } else {
-                        Text("menu.starting")
-                            .font(.system(size: 21, weight: .semibold))
-                    }
-                    if model.snapshot.lifecycle == .active, let remainingText = model.remainingText() {
-                        Text(remainingText)
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
+            PopoverHeader()
+
+            VStack(alignment: .leading, spacing: 4) {
+                if model.snapshot.lifecycle == .starting {
+                    Text("menu.starting")
+                        .font(.system(size: 21, weight: .semibold))
+                } else {
+                    Text("menu.awake.title")
+                        .font(.system(size: 21, weight: .semibold))
+                }
+                if model.snapshot.lifecycle == .warning, let warningText = model.awakeDetailText() {
+                    WarningCallout(text: warningText)
+                        .padding(.top, 6)
+                } else if let detailText = model.awakeDetailText() {
+                    Text(detailText)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
             LidGuidanceRow()
 
-            Button("menu.stop") {
-                model.stopAllSessions()
+            HStack(spacing: 12) {
+                if model.canExtendUserSession {
+                    Button("menu.plus_30") {
+                        model.extendThirtyMinutes()
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(PhinTheme.accentText)
+                    .frame(minWidth: 64, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+
+                Spacer()
+
+                Button("menu.stop") {
+                    model.stopAllSessions()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .frame(minWidth: 120, minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .frame(maxWidth: .infinity)
         }
         .padding(18)
         .frame(width: 380)
+    }
+}
+
+private struct WarningCallout: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+                .frame(width: 20)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -134,19 +283,20 @@ struct MenuBarLabelView: View {
         HStack(spacing: 4) {
             Image(nsImage: MenuBarGlyph.image(
                 fillLevel: model.menuBarFillLevel,
-                showsDrop: model.isBrewing
+                showsDrop: model.showsMenuBarDrop
             ))
             .frame(width: 18, height: 18)
 
             if let countdown = model.menuBarCountdownText {
                 Text(countdown)
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(model.menuBarPillIsWarning ? .orange : .primary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(.primary.opacity(0.12), in: Capsule())
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("menu.bar_accessibility"))
+        .accessibilityLabel(Text(model.menuBarAccessibilityText))
     }
 }

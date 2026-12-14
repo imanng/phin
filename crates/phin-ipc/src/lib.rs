@@ -4,17 +4,23 @@ mod socket;
 pub use client::{ClientError, StatusSubscriber, request_status};
 pub use socket::PhinSocketServer;
 
-use phin_core::{PhinEngine, SessionLifecycleState};
+use phin_core::{PhinEngine, PowerSource, SessionLifecycleState, SessionOwner as CoreSessionOwner};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StatusReport {
     pub awake: bool,
+    pub lid: String,
     pub lid_closed: bool,
     pub lid_blocker: Option<LidBlocker>,
+    pub power: StatusPower,
     pub sessions: Vec<StatusSession>,
-    pub stopping: Option<serde_json::Value>,
-    pub last_stop: Option<serde_json::Value>,
+    pub stopping: Option<StoppingReport>,
+    pub last_stop: Option<LastStopReport>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cap_ends_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grace_ends_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,10 +30,16 @@ pub struct LidBlocker {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatusPower {
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatusSession {
     pub session_id: String,
     pub owner: SessionOwner,
-    pub ends_at: String,
+    pub state: String,
+    pub ends_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,36 +47,123 @@ pub struct SessionOwner {
     pub kind: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoppingReport {
+    pub in_s: u64,
+    pub reason: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LastStopReport {
+    pub at: String,
+    pub reason: String,
+    pub detail: String,
+}
+
 pub fn status_report(engine: &PhinEngine) -> StatusReport {
     let snapshot = engine.snapshot();
     StatusReport {
-        awake: snapshot.lifecycle == SessionLifecycleState::Active,
+        awake: matches!(
+            snapshot.lifecycle,
+            SessionLifecycleState::Active
+                | SessionLifecycleState::Warning
+                | SessionLifecycleState::Grace
+        ),
+        lid: match snapshot.lid_closed {
+            Some(true) => "closed".to_string(),
+            Some(false) => "open".to_string(),
+            None => "unknown".to_string(),
+        },
         lid_closed: false,
         lid_blocker: None,
+        power: StatusPower {
+            source: match snapshot.power_source {
+                PowerSource::Unknown => "unknown",
+                PowerSource::PowerAdapter => "power",
+                PowerSource::Battery => "battery",
+            }
+            .to_string(),
+        },
         sessions: snapshot
-            .user_session
-            .map(|session| {
-                vec![StatusSession {
-                    session_id: session.session_id,
-                    owner: SessionOwner {
-                        kind: "user".to_string(),
+            .sessions
+            .into_iter()
+            .map(|session| StatusSession {
+                session_id: session.session_id,
+                owner: SessionOwner {
+                    kind: match session.owner {
+                        CoreSessionOwner::User => "user".to_string(),
                     },
-                    ends_at: format_unix_ms_as_utc_iso8601(session.ends_at_unix_ms),
-                }]
+                },
+                state: match session.state {
+                    phin_core::SessionState::Starting => "starting".to_string(),
+                    phin_core::SessionState::Active => "active".to_string(),
+                    phin_core::SessionState::Warning => "warning".to_string(),
+                },
+                ends_at: session.ends_at_unix_ms.map(format_unix_ms_as_utc_iso8601),
             })
-            .unwrap_or_default(),
-        stopping: None,
-        last_stop: None,
+            .collect(),
+        stopping: snapshot.stopping.map(|stopping| StoppingReport {
+            in_s: stopping.in_seconds,
+            reason: stopping.reason.as_str().to_string(),
+            detail: stopping.detail,
+        }),
+        last_stop: snapshot.last_stop.map(|stop| LastStopReport {
+            at: format_unix_ms_as_utc_iso8601(stop.at_unix_ms),
+            reason: stop.reason.as_str().to_string(),
+            detail: stop.detail,
+        }),
+        cap_ends_at: snapshot
+            .cap_ends_at_unix_ms
+            .map(format_unix_ms_as_utc_iso8601),
+        grace_ends_at: snapshot
+            .grace_ends_at_unix_ms
+            .map(format_unix_ms_as_utc_iso8601),
     }
 }
 
 pub fn format_human_report(report: &StatusReport, now_unix_ms: u64) -> String {
     let mut lines = Vec::new();
-    if report.awake {
+    if report.awake && report.sessions.is_empty() {
         lines.push("Your Mac is awake".to_string());
-        if let Some(session) = report.sessions.first()
-            && let Some(ends_at_unix_ms) = parse_utc_iso8601_as_unix_ms(&session.ends_at)
+        if let Some(grace_ends_at) = report
+            .grace_ends_at
+            .as_deref()
+            .and_then(parse_utc_iso8601_as_unix_ms)
         {
+            let remaining_ms = grace_ends_at.saturating_sub(now_unix_ms);
+            let remaining_minutes = remaining_ms.saturating_add(59_999) / 60_000;
+            lines.push(format!(
+                "Normal sleep resumes in {}.",
+                abbreviated_hour_minutes(remaining_minutes)
+            ));
+        }
+    } else if report.awake {
+        lines.push("Your Mac is awake".to_string());
+        if let Some(stopping) = &report.stopping {
+            lines.push(format!(
+                "Phin will stop in {}. {}",
+                human_countdown(stopping.in_s),
+                sentence(&stopping.detail)
+            ));
+        } else if report
+            .sessions
+            .iter()
+            .any(|session| session.ends_at.is_none())
+        {
+            if let Some(cap_ends_at) = report
+                .cap_ends_at
+                .as_deref()
+                .and_then(parse_utc_iso8601_as_unix_ms)
+            {
+                lines.push(format!(
+                    "Stops by {} at the latest",
+                    format_unix_ms_as_local_clock_time(cap_ends_at)
+                ));
+            } else {
+                lines.push("Until you stop it".to_string());
+            }
+        } else if let Some(ends_at_unix_ms) = latest_effective_end(report) {
             let remaining_ms = ends_at_unix_ms.saturating_sub(now_unix_ms);
             let remaining_minutes = remaining_ms.saturating_add(59_999) / 60_000;
             lines.push(format!(
@@ -81,8 +180,67 @@ pub fn format_human_report(report: &StatusReport, now_unix_ms: u64) -> String {
     format!("{}\n", lines.join("\n"))
 }
 
+fn latest_effective_end(report: &StatusReport) -> Option<u64> {
+    let latest_session_end = report
+        .sessions
+        .iter()
+        .filter_map(|session| session.ends_at.as_deref())
+        .filter_map(parse_utc_iso8601_as_unix_ms)
+        .max()?;
+    let cap_end = report
+        .cap_ends_at
+        .as_deref()
+        .and_then(parse_utc_iso8601_as_unix_ms);
+    Some(match cap_end {
+        Some(cap_end) => latest_session_end.min(cap_end),
+        None => latest_session_end,
+    })
+}
+
+fn sentence(text: &str) -> String {
+    let mut characters = text.chars();
+    let Some(first) = characters.next() else {
+        return String::new();
+    };
+    let mut sentence = first.to_uppercase().collect::<String>() + characters.as_str();
+    if !sentence.ends_with('.') {
+        sentence.push('.');
+    }
+    sentence
+}
+
+fn human_countdown(seconds: u64) -> String {
+    if seconds >= 60 {
+        let minutes = seconds.div_ceil(60);
+        if minutes == 1 {
+            "1 minute".to_string()
+        } else {
+            format!("{minutes} minutes")
+        }
+    } else if seconds == 1 {
+        "1 second".to_string()
+    } else {
+        format!("{seconds} seconds")
+    }
+}
+
 fn abbreviated_hour_minutes(minutes: u64) -> String {
     format!("{}h {}m", minutes / 60, minutes % 60)
+}
+
+fn format_unix_ms_as_local_clock_time(unix_ms: u64) -> String {
+    let unix_seconds = (unix_ms / 1_000) as libc::time_t;
+    let mut local_time = unsafe { std::mem::zeroed::<libc::tm>() };
+    let result = unsafe { libc::localtime_r(&unix_seconds, &mut local_time) };
+    if result.is_null() {
+        let seconds_in_day = (unix_ms / 1_000) % 86_400;
+        return format!(
+            "{:02}:{:02} UTC",
+            seconds_in_day / 3_600,
+            (seconds_in_day % 3_600) / 60
+        );
+    }
+    format!("{:02}:{:02}", local_time.tm_hour, local_time.tm_min)
 }
 
 fn format_unix_ms_as_utc_iso8601(unix_ms: u64) -> String {
