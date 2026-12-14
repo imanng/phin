@@ -22,7 +22,7 @@ The rustup installer does not modify shell startup files. Add the `export` line 
 
 ## Build and test
 
-Run the Rust tests and build the workspace (`phin-core`, `phin-cli`, and `phin-ffi`):
+Run the Rust tests and build the workspace (`phin-core`, `phin-ipc`, `phin-cli`, and `phin-ffi`):
 
 ```bash
 cargo test --locked --workspace
@@ -43,11 +43,23 @@ The generated project, Swift bindings, and staged CLI are ignored and can be reg
 
 The unsigned debug app is written under `.build/DerivedData/Build/Products/Debug/`. The embedded CLI is at `Phin.app/Contents/Helpers/phin`.
 
+While the app is running, the CLI reads the same engine snapshot as the menu over a private per-user Unix socket:
+
+```bash
+Phin.app/Contents/Helpers/phin status
+Phin.app/Contents/Helpers/phin status --json
+Phin.app/Contents/Helpers/phin status --json --watch
+Phin.app/Contents/Helpers/phin version
+```
+
+The socket is `~/Library/Application Support/Phin/phin.sock` when that path fits the platform limit; otherwise Phin uses a short verified user-owned path under `/tmp`. The socket directory is mode `0700` and the socket is mode `0600`.
+
 For local slice 06 verification, debug builds accept three test-only environment variables: `PHIN_DEBUG_AUTOSTART=1` starts the menu session without a click, `PHIN_SESSION_DURATION_SECONDS=5` shortens it, and `PHIN_FAIL_POWER_ASSERTION=1` injects an assertion failure. None of these hooks exist in release builds.
 
 ## Repository layout
 
 - `crates/phin-core`: the platform-independent session engine.
+- `crates/phin-ipc`: the JSON-RPC socket server, dispatcher, status model, and client.
 - `crates/phin-cli`: the thin blocking `phin` socket client.
 - `crates/phin-ffi`: the UniFFI bridge exposed to the macOS host.
 - `apps/macos`: the XcodeGen spec and Swift sources for `Phin` and `PhinHelper`.

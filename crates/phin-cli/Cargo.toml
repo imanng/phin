@@ -11,3 +11,5 @@ path = "src/main.rs"
 
 [dependencies]
 phin-core.workspace = true
+phin-ipc.workspace = true
+serde_json = "=1.0.157"

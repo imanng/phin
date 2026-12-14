@@ -167,11 +167,11 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 06.
 
-- [ ] The socket is created with mode `0600` in a private directory, and a connection from another user is rejected.
-- [ ] `phin status` and `phin status --json` match the menu during start, stop, and expiry. The JSON follows [design spec §7.2](../261206-idea-and-design/phin-design-spec.md#72-json) for every field that exists so far.
-- [ ] `phin status --watch` prints each change.
-- [ ] `phin version` works.
-- [ ] Golden tests cover the output.
+- [x] The socket is created with mode `0600` in a private directory, and a connection from another user is rejected.
+- [x] `phin status` and `phin status --json` match the menu during start, stop, and expiry. The JSON follows [design spec §7.2](../261206-idea-and-design/phin-design-spec.md#72-json) for every field that exists so far.
+- [x] `phin status --watch` prints each change.
+- [x] `phin version` works.
+- [x] Golden tests cover the output.
 
 ## M3: shared session and safety behavior
 

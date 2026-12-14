@@ -12,12 +12,17 @@ final class PhinAppModel: ObservableObject {
         self.engine = engine
         continuousNowMs = ContinuousClock.nowMilliseconds()
         snapshot = engine.snapshot()
+        startSocketServer()
         startTimer()
         startDebugSessionIfRequested()
     }
 
     func startOneHour() {
-        execute(engine.startUserSession(durationSeconds: defaultSessionSeconds, now: currentTime()))
+        execute(engine.startUserSession(
+            durationSeconds: defaultSessionSeconds,
+            now: currentTime(),
+            unixNowMs: currentUnixTime()
+        ))
     }
 
     func stopAllSessions() {
@@ -59,12 +64,23 @@ final class PhinAppModel: ObservableObject {
             return nil
         }
         let remaining = remainingSeconds(for: session)
+        let minutes = max(Int((remaining + 59) / 60), 1)
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = [.hour, .minute]
         formatter.unitsStyle = .abbreviated
         formatter.zeroFormattingBehavior = .pad
-        let duration = formatter.string(from: TimeInterval(remaining)) ?? "0m"
+        guard let duration = formatter.string(from: TimeInterval(minutes * 60)) else {
+            return nil
+        }
         return String(format: String(localized: "menu.time_left_format"), duration)
+    }
+
+    private func startSocketServer() {
+        do {
+            try engine.startSocketServer()
+        } catch {
+            print("phin: couldn't start the status socket: \(error.localizedDescription)")
+        }
     }
 
     private func execute(_ initialEffects: [EngineEffect]) {
@@ -134,6 +150,10 @@ final class PhinAppModel: ObservableObject {
 
     private func currentTime() -> UInt64 {
         ContinuousClock.nowMilliseconds()
+    }
+
+    private func currentUnixTime() -> UInt64 {
+        UInt64(Date().timeIntervalSince1970 * 1_000)
     }
 
     private static func pillTimeText(remainingSeconds: UInt64) -> String {

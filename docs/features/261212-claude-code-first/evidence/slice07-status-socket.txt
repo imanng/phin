@@ -1,0 +1,70 @@
+# Slice 07 evidence: phin status over the socket
+
+Recorded: 2026-12-14T11:53:52Z
+Hardware/OS:
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName:		macOS
+  ProductVersion:		27.2.1
+  BuildVersion:		26B131
+
+## Required verification commands
+
+$ cargo fmt --all -- --check
+pass (no output)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+$ cargo test --locked --workspace
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+  test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo build --locked --workspace
+pass
+$ scripts/generate-xcode-project.sh
+pass: generated apps/macos/Phin.xcodeproj
+$ scripts/build-macos.sh
+  ** BUILD SUCCEEDED **
+  Built Phin (Debug). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug
+
+## Embedded CLI version
+$ Phin.app/Contents/Helpers/phin version
+  phin 0.1.0
+
+## Runtime app/socket check
+$ PHIN_DEBUG_AUTOSTART=1 PHIN_SESSION_DURATION_SECONDS=6 Phin
+Socket permissions:
+  drwx------ niko /Users/niko/Library/Application Support/Phin
+  srw------- niko /Users/niko/Library/Application Support/Phin/phin.sock
+
+$ phin status --json (while active)
+  {"awake":true,"lid_closed":false,"lid_blocker":null,"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"ends_at":"2026-12-14T11:53:59Z"}],"stopping":null,"last_stop":null}
+$ phin status (while active)
+  Your Mac is awake
+  0h 1m left
+  Keep the lid open
+$ phin status --json --watch output through expiry
+  {"awake":true,"lid_closed":false,"lid_blocker":null,"sessions":[{"session_id":"user-1","owner":{"kind":"user"},"ends_at":"2026-12-14T11:53:59Z"}],"stopping":null,"last_stop":null}
+  {"awake":false,"lid_closed":false,"lid_blocker":null,"sessions":[],"stopping":null,"last_stop":null}
+$ phin status (after expiry)
+  Phin is off
+  Keep the lid open
+Power assertion after expiry:
+  none (pass)
+App stderr/stdout:
+  empty
+
+Automated tests also cover JSON-RPC errors, golden human/JSON output, same-user connections, subscription start/stop changes, fallback socket paths, private-directory ownership, and socket/file modes.
+A live other-user connection could not be attempted because passwordless sudo is unavailable in this shell; the server verifies the peer UID with getpeereid and the runtime socket is inside a 0700 user-owned directory with mode 0600.
+PASS: runtime socket, status, watch, and expiry checks completed.

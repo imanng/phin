@@ -4,6 +4,7 @@ members = [
     "crates/phin-core",
     "crates/phin-cli",
     "crates/phin-ffi",
+    "crates/phin-ipc",
 ]
 
 [workspace.package]
@@ -14,6 +15,7 @@ rust-version = "1.100.1"
 
 [workspace.dependencies]
 phin-core = { path = "crates/phin-core" }
+phin-ipc = { path = "crates/phin-ipc" }
 uniffi = "=0.33.0"
 
 [profile.release]

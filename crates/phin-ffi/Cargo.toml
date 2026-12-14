@@ -15,4 +15,5 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 phin-core.workspace = true
+phin-ipc.workspace = true
 uniffi = { workspace = true, features = ["cli"] }

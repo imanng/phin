@@ -1,6 +1,12 @@
 use std::env;
+use std::io::{self, Write};
+use std::path::PathBuf;
 use std::process;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use phin_ipc::{ClientError, StatusReport, StatusSubscriber, format_human_report, request_status};
+
+const EXIT_ERROR: i32 = 1;
 const EXIT_USAGE: i32 = 2;
 const EXIT_UNAVAILABLE: i32 = 5;
 
@@ -18,16 +24,100 @@ fn run(args: Vec<String>) -> i32 {
             println!("phin {}", phin_core::version());
             0
         }
-        (Some("status"), 1) => {
-            eprintln!("phin: the Phin app socket is not available yet");
-            EXIT_UNAVAILABLE
-        }
+        (Some("status"), _) => run_status(&args[1..]),
         _ => {
             eprintln!("phin: unknown command or bad arguments");
             eprintln!("{}", usage());
             EXIT_USAGE
         }
     }
+}
+
+fn run_status(args: &[String]) -> i32 {
+    let mut json = false;
+    let mut watch = false;
+    for argument in args {
+        match argument.as_str() {
+            "--json" if !json => json = true,
+            "--watch" if !watch => watch = true,
+            _ => {
+                eprintln!("phin: unknown command or bad arguments");
+                eprintln!("{}", usage());
+                return EXIT_USAGE;
+            }
+        }
+    }
+
+    let path = cli_socket_path();
+    if watch {
+        run_status_watch(&path, json)
+    } else {
+        match request_status(&path) {
+            Ok(report) => {
+                print_report(&report, json, false);
+                0
+            }
+            Err(error) => status_error(error),
+        }
+    }
+}
+
+fn run_status_watch(path: &std::path::Path, json: bool) -> i32 {
+    let mut subscriber = match StatusSubscriber::connect(path) {
+        Ok(subscriber) => subscriber,
+        Err(error) => return status_error(error),
+    };
+    let mut first = true;
+    loop {
+        match subscriber.next_report() {
+            Ok(report) => {
+                print_report(&report, json, !first);
+                first = false;
+            }
+            Err(error) => return status_error(error),
+        }
+    }
+}
+
+fn print_report(report: &StatusReport, json: bool, leading_blank_line: bool) {
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string(report).expect("status report serialization should succeed")
+        );
+    } else {
+        if leading_blank_line {
+            println!();
+        }
+        print!("{}", format_human_report(report, unix_now_ms()));
+    }
+    let _ = io::stdout().flush();
+}
+
+fn status_error(error: ClientError) -> i32 {
+    match error {
+        ClientError::Io(error) => {
+            eprintln!("phin: Phin is unavailable ({error})");
+            EXIT_UNAVAILABLE
+        }
+        ClientError::Protocol(message) => {
+            eprintln!("phin: {message}");
+            EXIT_ERROR
+        }
+    }
+}
+
+fn cli_socket_path() -> PathBuf {
+    env::var_os("PHIN_SOCKET_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(phin_ipc::default_socket_path)
+}
+
+fn unix_now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 fn usage() -> &'static str {
@@ -44,11 +134,6 @@ mod tests {
     }
 
     #[test]
-    fn status_is_unavailable_until_the_socket_exists() {
-        assert_eq!(run(vec!["status".to_string()]), EXIT_UNAVAILABLE);
-    }
-
-    #[test]
     fn bad_arguments_are_usage_errors() {
         assert_eq!(
             run(vec!["definitely-not-a-command".to_string()]),
@@ -60,6 +145,14 @@ mod tests {
     fn unexpected_argument_count_is_usage_error() {
         assert_eq!(
             run(vec!["version".to_string(), "extra".to_string()]),
+            EXIT_USAGE
+        );
+    }
+
+    #[test]
+    fn duplicate_status_flags_are_usage_errors() {
+        assert_eq!(
+            run_status(&["--json".to_string(), "--json".to_string()]),
             EXIT_USAGE
         );
     }
