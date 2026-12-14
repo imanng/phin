@@ -1,6 +1,6 @@
 name: Phin
 options:
-  bundleIdPrefix: com.github.imanng.phin
+  bundleIdPrefix: dev.anng.phin
   deploymentTarget:
     macOS: "14.0"
   developmentLanguage: en
@@ -28,8 +28,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: PhinHelper
-        PRODUCT_BUNDLE_IDENTIFIER: com.github.imanng.phin.dev.helper
-        CODE_SIGN_IDENTIFIER: com.github.imanng.phin.dev.helper
+        PRODUCT_BUNDLE_IDENTIFIER: dev.anng.phin.helper
+        CODE_SIGN_IDENTIFIER: dev.anng.phin.helper
         SWIFT_VERSION: "6.0"
     scheme: {}
   Phin:
@@ -38,7 +38,7 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Phin
-      - path: LaunchDaemons/com.github.imanng.phin.dev.helper.plist
+      - path: LaunchDaemons/dev.anng.phin.helper.plist
         buildPhase:
           copyFiles:
             destination: wrapper
@@ -65,7 +65,7 @@ targets:
         NSPrincipalClass: NSApplication
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.github.imanng.phin.dev
+        PRODUCT_BUNDLE_IDENTIFIER: dev.anng.phin
         PRODUCT_NAME: Phin
       configs:
         Debug:

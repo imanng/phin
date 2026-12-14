@@ -53,14 +53,14 @@ The unsigned debug app is written under `.build/DerivedData/Build/Products/Debug
 - `docs/features`: design, implementation plan, and hardware evidence.
 - `spikes`: disposable proof-of-concept code; production code must not depend on it.
 
-## Development bundle identifiers
+## Bundle identifiers
 
-These identifiers are provisional for development. Slice 20 chooses and validates the final release identifiers.
+These identifiers use the `dev.anng.phin` namespace. Slice 20 validates final signing and release settings.
 
-| Item | Provisional identifier |
+| Item | Identifier |
 |---|---|
-| App | `com.github.imanng.phin.dev` |
-| Helper daemon label | `com.github.imanng.phin.dev.helper` |
+| App | `dev.anng.phin` |
+| Helper daemon label | `dev.anng.phin.helper` |
 
 ## Localization
 
