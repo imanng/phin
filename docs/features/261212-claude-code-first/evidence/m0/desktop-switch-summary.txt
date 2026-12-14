@@ -1,0 +1,46 @@
+verified_at: 2026-12-13T03:50:02Z
+mode: switch
+disablesleep_now: 0
+analysis: {
+  "acquired": true,
+  "failed_renewals": [
+    [
+      "2026-12-13T03:46:36.804Z",
+      "caller uid 501 does not own active desktop session uid 0"
+    ],
+    [
+      "2026-12-13T03:46:41.969Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:46:47.166Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:46:52.125Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:46:57.391Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:47:02.306Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:47:07.449Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ],
+    [
+      "2026-12-13T03:47:12.605Z",
+      "caller uid 501 does not own active desktop session uid 502"
+    ]
+  ],
+  "failed_renewal_count": 41,
+  "release_event_seen": false,
+  "journal_present": false
+}
+helper_restoration_log_lines: 0
+0
+pass: yes

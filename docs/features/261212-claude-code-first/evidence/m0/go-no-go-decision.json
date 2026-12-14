@@ -1,0 +1,6 @@
+{
+  "decision": "go",
+  "note": "Explicit maintainer go after evidence review; documented caveats remain production-hardening items, especially production lock pass/fail retesting in M4.",
+  "recorded_at": "2026-12-14T08:23:33Z",
+  "recorded_by": "niko"
+}

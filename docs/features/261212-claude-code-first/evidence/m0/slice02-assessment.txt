@@ -1,0 +1,36 @@
+# Slice 02 assessment of the 2026-12-12 closed-lid battery run
+
+## Positive evidence
+
+- Monitor duration completed and exited 0.
+- Lid close was detected without root at 2026-12-12T07:53:12.508Z.
+- Self-lock was confirmed at 2026-12-12T07:53:12.627Z, 0.119 seconds after lid close.
+- Heartbeats: 1736; maximum wall-clock gap: 1.056749 seconds; no gaps over 2 seconds.
+- No sleep/wake power notifications appeared in the monitor log.
+- Continuous-minus-absolute clock offset stayed constant: 308916.9309217917 -> 308916.9309217916.
+- At duration completion the lid was still closed, screen_locked was true, and display count was 0.
+- Release succeeded with readback disablesleep=0 and the journal cleared.
+- Human answers recorded: password_required=yes, built_in_display_off=yes, mac_slept_after_release=no.
+- Battery remained the power source; battery percent moved 87% -> 83%.
+- Battery temperature range in heartbeats: 33.19C to 35.19C.
+
+## Strict-duration caveat
+
+The monitor ran for 1800 seconds from process start, but the lid was open for the first approximately 20.0 seconds. Therefore the measured lid-closed interval before release was 1780.345 seconds (29.67 minutes), slightly short of a strict uninterrupted 30-minute lid-closed requirement. The wizard has been corrected to run for 1860 seconds in future so close latency still leaves at least 30 minutes closed.
+
+## Assertion and release caveats
+
+Power-log evidence preserved in `pmset-log-closed-lid-window.txt` shows:
+
+- no `Entering Sleep` or `Wake` transition during the closed-lid test window;
+- display off at 14:53:17 local time and next display on at 17:54:21 local time;
+- an Orca-owned `caffeinate -i -s -w` assertion was active during the test and for about ten minutes after release;
+- `caffeinate -s` is documented as valid only on AC power, and this run was on battery, so that assertion may not itself explain closed-lid wakefulness;
+- a long-running iOS Simulator `coreaudiod` PreventUserIdleSystemSleep assertion existed before, during, and after the run;
+- after release, the Mac did not sleep by itself while the lid remained closed.
+
+Because the lid was already closed when the override was released, macOS may not generate a new lid-close event afterward; this evidence supports the design expectation that Phin may need to request sleep explicitly. However, the idle-sleep assertions mean the post-release observation is not a clean isolated measurement of default macOS behavior.
+
+## Conclusion
+
+This is strong positive evidence for lid detection, self-locking, closed-lid process continuity, display-off behavior, renewal, restoration, and journaling. It is not yet a clean final acceptance proof because of the strict-duration shortfall and uncontrolled power assertions. A controlled rerun should use the updated 1860-second wizard stage and record assertions before/after; ideally third-party assertions should be absent or explicitly treated as part of the test environment.

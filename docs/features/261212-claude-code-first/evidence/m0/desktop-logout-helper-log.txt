@@ -1,0 +1,44 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-14 13:24:36.179 I  PhinM0Helper[19626:46cc03] [com.github.imanng.phin.m0spike.helper:helper] override acquired; grant=F8CF8128-E2A7-4E34-A0CE-C62E37AA8F4E
+2026-12-14 13:25:27.641 E  PhinM0Helper[19626:46cc03] [com.github.imanng.phin.m0spike.helper:helper] restoring override because grant expired
+2026-12-14 13:25:27.757 I  PhinM0Helper[19626:46cc03] [com.github.imanng.phin.m0spike.helper:helper] restoration complete: grant expired
+2026-12-14 13:34:36.738 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] invalidated because the client process (pid 40779) either cancelled the connection or exited
+2026-12-14 13:34:39.089 A  PhinM0Helper[19626:6c2efb] (Security) SecKeyVerifySignature
+2026-12-14 13:34:39.089 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 13:34:39.091 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.091 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.091 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.091 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.091 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.091 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=false name=com.apple.CodeSigningHelper
+2026-12-14 13:34:39.092 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] invalidated after the last release of the connection object
+2026-12-14 13:34:39.092 A  PhinM0Helper[19626:6c2efb] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:34:39.092 I  PhinM0Helper[19626:6c2efb] [com.github.imanng.phin.m0spike.helper:helper] accepted XPC connection
+2026-12-14 13:34:39.092 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=true name=com.github.imanng.phin.m0spike.helper.peer[44661].0x759b444000
+2026-12-14 13:34:39.132 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] invalidated because the client process (pid 44661) either cancelled the connection or exited
+2026-12-14 13:36:12.774 A  PhinM0Helper[19626:46cc03] (Security) SecKeyVerifySignature
+2026-12-14 13:36:12.774 A  PhinM0Helper[19626:46cc03] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 13:36:12.776 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.776 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.776 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.776 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.776 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.776 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=false name=com.apple.CodeSigningHelper
+2026-12-14 13:36:12.777 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] invalidated after the last release of the connection object
+2026-12-14 13:36:12.777 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:36:12.777 I  PhinM0Helper[19626:46cc03] [com.github.imanng.phin.m0spike.helper:helper] accepted XPC connection
+2026-12-14 13:36:12.777 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=true name=com.github.imanng.phin.m0spike.helper.peer[45026].0x759b444000
+2026-12-14 13:36:12.816 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] invalidated because the client process (pid 45026) either cancelled the connection or exited
+2026-12-14 13:40:10.796 A  PhinM0Helper[19626:46cc03] (Security) SecKeyVerifySignature
+2026-12-14 13:40:10.796 A  PhinM0Helper[19626:46cc03] (Security) SecTrustEvaluateIfNecessary
+2026-12-14 13:40:10.797 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.797 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.797 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.797 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.797 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.797 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=false name=com.apple.CodeSigningHelper
+2026-12-14 13:40:10.798 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] invalidated after the last release of the connection object
+2026-12-14 13:40:10.798 A  PhinM0Helper[19626:46cc03] (Security) SecTrustCopyAppleTrustAnchors
+2026-12-14 13:40:10.798 I  PhinM0Helper[19626:46cc03] [com.github.imanng.phin.m0spike.helper:helper] accepted XPC connection
+2026-12-14 13:40:10.798 Df PhinM0Helper[19626:46cc03] [com.apple.xpc:connection] [0x759b444000] activating connection: mach=false listener=false peer=true name=com.github.imanng.phin.m0spike.helper.peer[45881].0x759b444000
+2026-12-14 13:40:10.840 Df PhinM0Helper[19626:6c2efb] [com.apple.xpc:connection] [0x759b444000] invalidated because the client process (pid 45881) either cancelled the connection or exited

@@ -1,0 +1,18 @@
+{
+  "acquire_ok": true,
+  "continuous_minus_absolute_delta_seconds": -1.1641532182693481e-10,
+  "continuous_minus_absolute_end_seconds": 308916.9309217916,
+  "continuous_minus_absolute_start_seconds": 308916.9309217917,
+  "first_heartbeat_wall_time": "2026-12-12T07:52:52.745Z",
+  "heartbeat_count": 1736,
+  "last_heartbeat_wall_time": "2026-12-12T08:22:52.173Z",
+  "lid_close_seen": true,
+  "lid_open_after_close_seen": false,
+  "max_wall_gap_seconds": 1.0567493438720703,
+  "power_notifications": [],
+  "release_ok": true,
+  "self_lock_confirmed": true,
+  "sleep_notification_seen": false,
+  "wake_notification_seen": false,
+  "wall_gaps_over_3_seconds": []
+}

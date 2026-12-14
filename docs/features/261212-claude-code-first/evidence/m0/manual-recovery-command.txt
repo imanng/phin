@@ -1,0 +1,1 @@
+sudo pmset -a disablesleep 0; sudo pmset -b lowpowermode 0; sudo pmset -c lowpowermode 0

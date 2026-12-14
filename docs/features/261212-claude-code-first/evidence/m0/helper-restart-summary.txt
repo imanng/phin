@@ -1,0 +1,10 @@
+kind: helper-restart-pending-journal
+monitor_pid: 19389
+old_helper_pid: 92709
+new_helper_pid: 19626
+administrator_command_exit_code: 0
+disablesleep_before_restart: 1
+disablesleep_after_restart: 0
+seconds_until_restored_after_admin_prompt_started: 5.659
+note: elapsed includes user approval time; this drill's acceptance is successful pending restoration, not a fixed latency target
+log: helper-restart-drill.jsonl

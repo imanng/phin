@@ -1,0 +1,53 @@
+{
+  "clock_offset_delta_seconds": 908.3852384166676,
+  "continuous_closed_minutes_before_release": 30.732712920506795,
+  "continuous_closed_seconds_before_release": 1843.9627752304077,
+  "display_zero_first_seen": "2026-12-12T15:40:32.206Z",
+  "display_zero_seconds_after_lid_close": 455.59954929351807,
+  "first_sleep_notification_after_release": {
+    "name": "can_system_sleep",
+    "seconds_after_release": 12.267210960388184,
+    "time": "2026-12-12T16:03:52.836Z"
+  },
+  "post_release_heartbeat_count": 20,
+  "pre_release_gaps_over_2_seconds": [],
+  "pre_release_heartbeat_count": 1792,
+  "pre_release_last_facts": {
+    "battery_temperature": {
+      "celsius": 32.29,
+      "raw": 3229,
+      "reported": true,
+      "source": "AppleSmartBatteryPack.BatteryData.Temperature"
+    },
+    "displays": {
+      "builtin": 0,
+      "external": 0,
+      "total": 0
+    },
+    "lid_closed": true,
+    "power": {
+      "battery_charging": false,
+      "battery_percent": 37,
+      "providing_source": "Battery Power"
+    },
+    "screen_locked": true
+  },
+  "pre_release_max_heartbeat_gap_seconds": 1.0616059303283691,
+  "release_ok": true,
+  "release_readback": {
+    "ac_lowpowermode": 0,
+    "battery_lowpowermode": 0,
+    "disablesleep": 0
+  },
+  "release_time": "2026-12-12T16:03:40.569Z",
+  "system_will_sleep_after_release": {
+    "seconds_after_release": 13.062444925308228,
+    "time": "2026-12-12T16:03:53.631Z"
+  },
+  "wake_event_after_sleep": {
+    "event": "lid_interest_notification",
+    "seconds_after_last_pre_sleep_event": 909.5105381011963,
+    "time": "2026-12-12T16:19:08.970Z"
+  },
+  "wake_power_notification_seen": false
+}

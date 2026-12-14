@@ -1,0 +1,16 @@
+status: partial evidence only; not the acceptance run
+reason: lid was reopened after about seven minutes, so the uninterrupted 30-minute criterion is not met
+lid_closed_at: 2026-12-12T07:32:53.345Z
+lid_opened_at: 2026-12-12T07:39:52.541Z
+lid_closed_duration_seconds: 419.196
+self_lock_confirmed: True
+lock_delay_after_lid_close_seconds: 0.116
+heartbeats_while_closed: 403
+max_wall_gap_seconds: 1.082028
+sleep_notifications: []
+continuous_minus_absolute_start: 308916.9309214167
+continuous_minus_absolute_end: 308916.9309218334
+battery_first: {'battery_charging': False, 'battery_percent': 95, 'providing_source': 'Battery Power'}
+battery_last: {'battery_charging': False, 'battery_percent': 90, 'providing_source': 'Battery Power'}
+temperature_first_celsius: 33.59
+temperature_last_celsius: 34.09

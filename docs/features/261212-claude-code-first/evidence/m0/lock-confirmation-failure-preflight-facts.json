@@ -1,0 +1,25 @@
+{
+  "detail" : "current platform facts",
+  "facts" : {
+    "battery_temperature" : {
+      "celsius" : 31.789999999999999,
+      "raw" : 3179,
+      "reported" : true,
+      "source" : "AppleSmartBatteryPack.BatteryData.Temperature"
+    },
+    "displays" : {
+      "builtin" : 1,
+      "external" : 0,
+      "total" : 1
+    },
+    "lid_closed" : false,
+    "power" : {
+      "battery_charging" : false,
+      "battery_percent" : 99,
+      "providing_source" : "AC Power"
+    },
+    "screen_locked" : false
+  },
+  "ok" : true,
+  "operation" : "facts"
+}

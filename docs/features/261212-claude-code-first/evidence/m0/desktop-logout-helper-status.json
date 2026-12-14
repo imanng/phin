@@ -1,0 +1,28 @@
+{
+  "at" : "2026-12-14T06:40:10.849Z",
+  "caller_owns_active_desktop" : true,
+  "detail" : "helper status",
+  "grant" : null,
+  "journal" : {
+    "present" : false
+  },
+  "journal_directory_attributes" : {
+    "exists" : true,
+    "group_owner_account_id" : 0,
+    "group_owner_account_name" : "wheel",
+    "owner_account_id" : 0,
+    "owner_account_name" : "root",
+    "posix_permissions_octal" : "700"
+  },
+  "journal_file_attributes" : {
+    "exists" : false
+  },
+  "journal_path" : "\/private\/var\/db\/phin-m0\/lid-override-journal.json",
+  "ok" : true,
+  "operation" : "status",
+  "power" : {
+    "ac_lowpowermode" : 0,
+    "battery_lowpowermode" : 0,
+    "disablesleep" : 0
+  }
+}

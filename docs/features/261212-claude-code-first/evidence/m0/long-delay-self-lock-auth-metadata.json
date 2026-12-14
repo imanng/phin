@@ -1,0 +1,10 @@
+{
+  "after": "2026-12-14 15:10:13.942 sysadminctl[12119:79476] screenLock delay is 300 seconds ",
+  "auth_answer": "yes",
+  "before": "2026-12-14 15:05:25.415 sysadminctl[11869:75724] screenLock delay is 300 seconds ",
+  "disablesleep_after_test": "0",
+  "during": "2026-12-14 15:05:28.646 sysadminctl[11878:75799] screenLock delay is 3600 seconds ",
+  "monitor_exit_code": "0",
+  "restore_ok": "yes",
+  "script_reopen_detected": false
+}

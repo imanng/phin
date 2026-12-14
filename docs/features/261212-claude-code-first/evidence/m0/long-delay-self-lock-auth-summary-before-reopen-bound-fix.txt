@@ -1,0 +1,19 @@
+pass: False
+acquire_ok: True
+delay_set_to_3600: True
+disablesleep_zero_after_test: True
+human_authentication_required: True
+lid_close_seen: True
+lid_reopened_seen: False
+original_delay_restored: True
+release_ok: True
+reopen_detected_by_script: False
+reopened_within_one_hour_delay: False
+self_lock_confirmed: True
+seconds_close_to_reopen: None
+auth_answer: yes
+before: 2026-12-14 15:05:25.415 sysadminctl[11869:75724] screenLock delay is 300 seconds 
+during: 2026-12-14 15:05:28.646 sysadminctl[11878:75799] screenLock delay is 3600 seconds 
+after: 2026-12-14 15:10:13.942 sysadminctl[12119:79476] screenLock delay is 300 seconds 
+monitor_exit_code: 0
+disablesleep_after_test: 0

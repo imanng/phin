@@ -1,0 +1,45 @@
+verified_at: 2026-12-14T06:40:12Z
+mode: logout
+disablesleep_now: 0
+analysis: {
+  "acquired": true,
+  "failed_renewals": [
+    [
+      "2026-12-14T06:25:24.141Z",
+      "caller uid 501 does not own active desktop session uid 0"
+    ],
+    [
+      "2026-12-14T06:25:29.089Z",
+      "caller uid 501 does not own active desktop session uid 0"
+    ],
+    [
+      "2026-12-14T06:25:34.512Z",
+      "no active override grant"
+    ],
+    [
+      "2026-12-14T06:25:42.006Z",
+      "no active override grant"
+    ],
+    [
+      "2026-12-14T06:25:46.646Z",
+      "no active override grant"
+    ],
+    [
+      "2026-12-14T06:25:51.691Z",
+      "no active override grant"
+    ],
+    [
+      "2026-12-14T06:25:56.550Z",
+      "no active override grant"
+    ],
+    [
+      "2026-12-14T06:26:01.413Z",
+      "no active override grant"
+    ]
+  ],
+  "failed_renewal_count": 108,
+  "release_event_seen": false,
+  "journal_present": false
+}
+helper_restoration_log_lines: 1
+pass: yes

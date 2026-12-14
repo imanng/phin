@@ -1,0 +1,23 @@
+{
+  "acquire" : {
+    "at" : "2026-12-12T07:13:00.430Z",
+    "detail" : "failed to apply or verify lid override: disablesleep readback expected 1, got 0",
+    "ok" : false,
+    "operation" : "acquire",
+    "restore" : {
+      "at" : "2026-12-12T07:13:00.429Z",
+      "detail" : "settings restored and journal cleared",
+      "ok" : true,
+      "operation" : "failed_acquire_restore",
+      "readback" : {
+        "ac_lowpowermode" : 0,
+        "battery_lowpowermode" : 0,
+        "disablesleep" : 0
+      },
+      "reason" : "acquire failed"
+    }
+  },
+  "detail" : "acquire failed",
+  "ok" : false,
+  "operation" : "apply_release_check"
+}

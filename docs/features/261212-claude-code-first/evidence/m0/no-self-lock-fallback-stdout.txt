@@ -1,0 +1,3 @@
+2026-12-12T11:12:28.839Z monitor_start
+2026-12-12T11:12:28.914Z self_lock_fallback_check
+2026-12-12T11:12:28.914Z monitor_abort

@@ -1,0 +1,10 @@
+Controlled-run harness note
+===========================
+
+At the start of the controlled run, the original test harness continuously killed Orca's respawning /usr/bin/caffeinate process. Orca responded by taking a direct NoDisplaySleepAssertion, which prevented the built-in display from turning off. This was a test-harness artifact, not evidence that the lid override keeps the display on.
+
+At about 22:39 local the continuous caffeinate watchdog was stopped while leaving the lid override active. Orca's caffeinate was allowed to run during the override because caffeinate -s is documented as AC-only and caffeinate does not prevent display sleep. Orca's NoDisplaySleepAssertion then expired; powerd logged "Display is turned off" at 22:40:31 local, and the monitor display count became zero.
+
+For post-release sleep observation only, a separate watchdog was scheduled to suppress caffeinate starting near the release point. This avoids contaminating the post-release idle-sleep measurement without causing the Orca display-sleep fallback during the override portion.
+
+Future controlled runs should use the corrected closed-lid-acceptance-test.sh, which starts caffeinate suppression only after the override duration.

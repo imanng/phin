@@ -1,0 +1,4 @@
+mode: logout
+armed_at: 2026-12-14T06:24:36Z
+armed_local: 2026-12-14 13:24:36
+pid: 40779

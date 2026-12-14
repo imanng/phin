@@ -1,0 +1,21 @@
+pass: True
+acquire_ok: True
+confirmation_failed: True
+final_disablesleep_zero: True
+journal_absent: True
+lock_attempt_seen: True
+real_sleep_clock_evidence: True
+release_after_failed_confirmation: True
+release_ok: True
+release_readback_disablesleep_zero: True
+screen_locked_at_confirmation: True
+simulated_confirmation_failure: True
+sleep_notification_after_release: True
+seconds_lid_close_to_release: 0.43802690505981445
+seconds_release_to_sleep_notification: 78.78698110580444
+max_wall_gap_after_release_seconds: 11.5121591091156
+clock_offset_delta_after_release_seconds: 9.414431750000404
+power_notifications_after_release: ['can_system_sleep', 'system_will_sleep', 'will_sleep']
+pmset_entering_sleep_lines_after_release: ["2026-12-14 14:42:05 +0700 Sleep               \tEntering Sleep state due to 'Idle Sleep':TCPKeepAlive=active Using AC (Charge:99%) 13 secs"]
+final_power: {'ac_lowpowermode': 0, 'battery_lowpowermode': 0, 'disablesleep': 0}
+journal_present: False

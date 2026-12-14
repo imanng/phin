@@ -1,0 +1,49 @@
+=== ioreg AppleSmartBatteryPack ===
++-o AppleSmartBatteryPack  <class AppleSmartBatteryPack, id 0x1000009c0, registered, matched, active, busy 0 (4 ms), retain 9>
+  | {
+  |   "FeatureFlags" = 2
+  |   "KioskMode" = {}
+  |   "Serial" = "F8Y2526HEE0Q1LTAH"
+  |   "CarrierMode" = {"CarrierModeLowVoltage"=0,"CarrierModeHighVoltage"=0,"CarrierModeStatus"=0}
+  |   "BatteryData" = {"CurrentCapacity"=65,"PackReserve"=150,"Qstart"=0,"TrueRemainingCapacity"=0,"BatteryPower"=0,"DailyMinSoc"=64,"BatteryCellDisconnectCount"=0,"PackCurrentAccumulator"=1843188,"Amperage"=18446744073709549532,"PassedCharge"=1880,"Flags"=16777217,"MiscStatus"=128,"AppleRawCurrentCapacity"=3010,"FccComp1"=4839,"AbsoluteCapacity"=0,"iMaxAndSocSmoothTable"=<0000000000000000000000000000000000000000000000000000000000000000>,"FccComp2"=4839,"ChemID"=20882,"PackCurrentAccumulatorCount"=446744,"AppleRawBatteryVoltage"=11380,"IPDBatteryDemand"=509,"Dod0AtQualifiedQmax"=0,"Serial"="F8Y2526HEE0Q1LTAH","ResScale"=0,"FilteredCurrent"=0,"NominalChargeCapacity"=4989,"RSS"=0,"FullyCharged"=0,"FaultType"=1,"DataFlashWriteCount"=20837,"DailyMaxSoc"=99,"DateOfFirstUse"=0,"MaxCapacity"=100,"InstantAmperage"=18446744073709549532,"BatteryHealthMetric"=0,"GasGaugeFirmwareVersion"=2816,"DesignCapacity"=6075,"Temperature"=3389,"BatteryPfCommsFailure"=0,"VacVoltageLimit"=4275,"BatteryState"=<000000000000000000c3e4000283020000>,"LifetimeData"={"Raw"=<07035a9d006912e60000000000000000076c6d838000c7e440b2000000000000002b000810f00ae532c923f0179fe7aa1d2be67be7aae67b0120000872440017>,"UpdateTime"=1797073687,"CycleCountLastQmax"=880,"TemperatureSamples"=553540,"TotalOperatingTime"=34596,"MaximumDischargeCurrent"=18446744073709545386,"MinimumPackVoltage"=9200,"MaximumPackVoltage"=13001,"MaximumChargeCurrent"=6047,"AverageTemperature"=288,"MinimumTemperature"=8,"RDISCnt"=0,"MaximumTemperature"=43},"ISS"=18446744073709549704,"ChargeAccum"=0,"Voltage"=11380,"MfgData"=<000000000b000100481400000431393134033030420341544c00000000000000>,"Soc1Voltage"=0,"SimRate"=0,"ManufactureDate"=62887753232435,"QmaxDisqualificationReason"=0,"CycleCount"=881,"IdealCRate"=0,"PermanentFailureStatus"=0,"ITMiscStatus"=0,"StateOfCharge"=62,"GaugeFlagRaw"=192,"VirtualTemperature"=3389,"AppleRawMaxCapacity"=4839,"VmaxNcc"=4275}
+  |   "ID" = 0
+  |   "BankCount" = 3
+  | }
+  | 
+  +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009c1, registered, matched, active, busy 0 (1 ms), retain 8>
+  | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c2, registered, matched, active, busy 0 (0 ms), retain 6>
+  | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c6, registered, matched, active, busy 0 (0 ms), retain 6>
+  +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009c7, registered, matched, active, busy 0 (3 ms), retain 8>
+  | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c8, registered, matched, active, busy 0 (1 ms), retain 6>
+  | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c9, registered, matched, active, busy 0 (0 ms), retain 6>
+  +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009ca, registered, matched, active, busy 0 (2 ms), retain 8>
+    +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009cb, registered, matched, active, busy 0 (2 ms), retain 6>
+    +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009cc, registered, matched, active, busy 0 (2 ms), retain 6>
+
+
+=== app facts temperature ===
+{
+    "detail": "current platform facts",
+    "facts": {
+        "battery_temperature": {
+            "celsius": 33.89,
+            "raw": 3389,
+            "reported": true,
+            "source": "AppleSmartBatteryPack.BatteryData.Temperature"
+        },
+        "displays": {
+            "builtin": 1,
+            "external": 0,
+            "total": 1
+        },
+        "lid_closed": false,
+        "power": {
+            "battery_charging": false,
+            "battery_percent": 65,
+            "providing_source": "Battery Power"
+        },
+        "screen_locked": false
+    },
+    "ok": true,
+    "operation": "facts"
+}

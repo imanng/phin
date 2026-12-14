@@ -1,0 +1,3 @@
+powermetrics battery sample captured; temperature-related lines:
+**** Battery and backlight usage ****
+Battery: percent_charge: 22

@@ -1,0 +1,33 @@
+{
+  "acquire_ok": false,
+  "any_event_wall_gaps_over_3_seconds": [
+    52.735
+  ],
+  "continuous_minus_absolute_delta_seconds": 52.026553124946076,
+  "continuous_minus_absolute_end_seconds": 318704.785073625,
+  "continuous_minus_absolute_event_delta_seconds": 52.02655491663609,
+  "continuous_minus_absolute_first_event_seconds": 318652.75852025003,
+  "continuous_minus_absolute_last_event_seconds": 318704.78507516667,
+  "continuous_minus_absolute_start_seconds": 318652.75852050004,
+  "first_heartbeat_wall_time": "2026-12-12T15:09:15.472Z",
+  "heartbeat_count": 62,
+  "last_heartbeat_wall_time": "2026-12-12T15:11:10.374Z",
+  "lid_close_seen": false,
+  "lid_open_after_close_seen": false,
+  "max_any_event_wall_gap_seconds": 52.735042095184326,
+  "max_wall_gap_seconds": 53.304203033447266,
+  "power_notifications": [
+    "will_sleep",
+    "system_will_sleep",
+    "system_will_power_on",
+    "system_has_powered_on",
+    "did_wake"
+  ],
+  "release_ok": false,
+  "self_lock_confirmed": false,
+  "sleep_notification_seen": true,
+  "wake_notification_seen": true,
+  "wall_gaps_over_3_seconds": [
+    53.304
+  ]
+}

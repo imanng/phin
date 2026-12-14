@@ -1,0 +1,11 @@
+acquire_ok: True
+release_ok: True
+pmset_disablesleep_before: 0
+pmset_disablesleep_during: 1
+pmset_disablesleep_after: 0
+helper_readback_during_disablesleep: 1
+journal_owner_account_id: 0
+journal_permissions_octal: 600
+journal_directory_owner_account_id: 0
+journal_directory_permissions_octal: 700
+pass: True

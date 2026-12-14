@@ -1,0 +1,6 @@
+Battery temperature cross-check conclusion
+==========================================
+
+The spike reads AppleSmartBatteryPack.BatteryData.Temperature. IORegistry exposes both Temperature and VirtualTemperature with the same raw value (for example 3389, interpreted as 33.89 C), confirming the source and hundredths-of-Celsius unit interpretation but not providing a fully independent hardware sensor.
+
+A sudo powermetrics --samplers battery -n 1 sample was captured on 2026-12-13. On macOS 27/Mac14,9 it exposes only battery percent_charge in the battery sampler and does not expose battery temperature. Therefore no independent built-in user-facing temperature reading was found. Treat the temperature source/unit as established and internally cross-checked, but not independently sensor-verified by another built-in interface.

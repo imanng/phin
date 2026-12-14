@@ -1,0 +1,14 @@
+Machine model: Mac14,9
+OS version: 26B131
+Boot arguments: 
+Boot time: Mon Dec  7 14:02:27 2026
+
+
+
+*** Sampled system activity (Sun Dec 13 10:23:47 2026 +0700) (1001.07ms elapsed) ***
+
+
+
+**** Battery and backlight usage ****
+
+Battery: percent_charge: 22

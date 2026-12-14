@@ -1,0 +1,22 @@
+2026-12-14 14:40:28 +0700 
+Assertion status system-wide:
+   BackgroundTask                 0
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    0
+   SoftwareUpdateTask             0
+   PreventSystemSleep             0
+   PreventSystemSleepSecurityIndicator 0
+   ExternalMedia                  0
+   InternalPreventDisplaySleep    1
+   PreventUserIdleSystemSleep     1
+   NetworkClientActive            0
+Listed by owning process:
+   pid 415(WindowServer): [0x0000003a00098022] 00:00:25 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:100000b1d service:AppleMultitouchDevice product:Apple Internal Keyboard / Trackpad eventType:11"  
+	Timeout will fire in 574 secs Action=TimeoutActionRelease
+   pid 505(mds_stores): [0x00000a2d000b84bd] 00:00:00 BackgroundTask named: "com.apple.metadata.mds_stores.power"  
+   pid 358(powerd): [0x000000370001800a] 00:42:29 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"  
+   pid 358(powerd): [0x0000079400108379] 00:02:23 InternalPreventDisplaySleep named: "com.apple.powermanagement.delayDisplayOff"  
+	Timeout will fire in 156 secs Action=TimeoutActionTurnOff
+Kernel Assertions: 0x100=MAGICWAKE
+   id=556  level=255 0x100=MAGICWAKE creat=14/12/26, 14:00 description=en0 owner=IOSkywalkNetworkBSDClient

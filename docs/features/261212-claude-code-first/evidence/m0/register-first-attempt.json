@@ -1,0 +1,6 @@
+{
+  "at" : "2026-12-12T07:12:48Z",
+  "detail" : "The operation couldn’t be completed. Operation not permitted",
+  "ok" : false,
+  "operation" : "register"
+}

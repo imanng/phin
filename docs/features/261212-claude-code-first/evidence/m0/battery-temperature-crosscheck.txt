@@ -1,0 +1,143 @@
+=== system_profiler SPPowerDataType ===
+Power:
+
+    Battery Information:
+
+      Model Information:
+          Serial Number: F8Y2526HEE0Q1LTAH
+          Device Name: bq40z651
+          Pack Lot Code: 0x0000
+          PCB Lot Code: 0x0000
+          Firmware Version: 0x00000b00
+          Hardware Revision: 0x0100
+          Cell Revision: 0x4814
+      Charge Information:
+          The battery’s charge is below the warning level: No
+          Fully Charged: No
+          Charging: No
+          State of Charge (%): 66
+      Health Information:
+          Cycle Count: 881
+          Condition: Normal
+          Maximum Capacity: 86%
+
+    System Power Settings:
+
+      AC Power:
+          System Sleep Timer (Minutes): 1
+          Disk Sleep Timer (Minutes): 10
+          Display Sleep Timer (Minutes): 10
+          Sleep on Power Button: Yes
+          Wake on LAN: Yes
+          Hibernate Mode: 3
+          Low Power Mode: No
+          Prioritize Network Reachability Over Sleep: No
+      Battery Power:
+          System Sleep Timer (Minutes): 1
+          Disk Sleep Timer (Minutes): 10
+          Display Sleep Timer (Minutes): 2
+          Sleep on Power Button: Yes
+          Wake on LAN: No
+          Current Power Source: Yes
+          Hibernate Mode: 3
+          Low Power Mode: No
+          Prioritize Network Reachability Over Sleep: No
+          Reduce Brightness: Yes
+
+    Hardware Configuration:
+
+      UPS Installed: No
+
+    AC Charger Information:
+
+      Connected: No
+      Charging: No
+
+    Power Events:
+
+        Next Scheduled Events:
+
+              appPID: 594
+              Type: Wake
+              Scheduled By: com.apple.alarm.user-invisible-com.apple.calaccessd.travelEngine.periodicRefreshTimer
+              Time: 12/12/26, 13:40
+              UserVisible: 0
+
+              appPID: 327
+              Type: Wake
+              Scheduled By: com.apple.alarm.user-invisible-com.apple.acmd.alarm
+              Time: 13/12/26, 00:31
+              UserVisible: 0
+
+
+=== ioreg AppleSmartBattery selected entries ===
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x1000009b3, registered, matched, active, busy 0 (6 ms), retain 11>
+  | {
+  |   "TimeRemaining" = 93
+  |   "AvgTimeToEmpty" = 93
+  |   "ChargerCount" = 1
+  |   "PowerDistribution" = {"IPDWattageOverride"=30000,"IPDInputPower"=0,"IPDInputCurrent"=0,"IPDChargingAllowed"=0,"IPDRatio"=100,"IPDRatioOverride"=255,"IPDInputVoltage"=5000}
+  |   "AdapterDetails" = {"FamilyCode"=0}
+  |   "ExternalConnected" = No
+  |   "ExternalChargeCapable" = No
+  |   "BootVoltage" = 0
+  |   "FullPathUpdated" = 1797073474
+  |   "AppleRawExternalConnected" = No
+  |   "Voltage" = 11446
+  |   "PowerTelemetryData" = {"AccumulatedWallEnergyEstimate"=521034701,"SystemEnergyConsumed"=0,"SystemPowerInAccumulatorCount"=58762,"AdapterEfficiencyLoss"=0,"SystemLoad"=21029,"AccumulatedSystemLoad"=1654581997,"AccumulatedSystemEnergyConsumed"=1611090590424,"SystemCurrentIn"=0,"WallEnergyEstimate"=0,"AccumSystemEffectiveTotalLoadCount"=0,"SystemLoadAccumulatorCount"=437472,"AdapterEfficiencyLossAccumulatorCount"=57395,"AccumSystemEffectiveTotalLoad"=0,"SystemVoltageIn"=0,"SystemPowerIn"=0,"AccumulatedBatteryPower"=714918452,"PowerTelemetryErrorCount"=0,"AccumulatedAdapterEfficiencyLoss"=10007316445429,"SystemEffectiveTotalLoad"=0,"BatteryPowerAccumulatorCount"=26855,"AccumulatedSystemPowerIn"=5799926157385,"BatteryPower"=18446744073709530587,"AccumulatedBatteryDischarge"=18446744073060358952,"BatteryDischargeAccumulatorCount"=72007}
+  |   "BatteryInvalidWakeSeconds" = 30
+  |   "AdapterInfo" = 0
+  |   "MaxCapacity" = 100
+  |   "BatteryShutdownReason" = {"ShutDownTimestamp"=0,"ShutDownUpoReboot"=0}
+  |   "DeadBatteryBootData" = {"ActivePayloads"=0}
+  |   "UpdateTime" = 1797073665
+  |   "built-in" = Yes
+  |   "Location" = 0
+  |   "CurrentCapacity" = 66
+  |   "AppleRawAdapterDetails" = ()
+  |   "BatteryInstalled" = Yes
+  |   "PortControllerInfo" = ({"PortControllerLoserReason"=1,"PortControllerEvtBuffer"=<000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000>,"PortControllerI2cErrCount"=0,"PortControllerIrqCntStsUpd"=0,"PortControllerFwVersion"=3155712,"PortControllerIrqCntConSrc"=0,"PortControllerSrdyCount"=0,"PortControllerIrqCntUsb2Plg"=0,"PortControllerPowerState"=255,"PortControllerFetStatus"=0,"PortControllerSurpriseNackCount"=0,"PortControllerPDst"=0,"PortControllerIrqCntldcm"=0,"PortControllerActiveContractRdo"=0,"PortControllerIrqCntAlert"=0,"PortControllerPortPDO"=(0,0,0,0,0,0,0,0,0,0,0,0,0),"PortControllerSurpriseAckCount"=0,"PortControllerWakeFailCount"=0,"PortControllerStuckCmdCount"=0,"PortControllerBootFlags"=0,"PortControllerNPDOs"=0,"PortControllerDetachCount"=0,"PortControllerIrqCntHrdRst"=0,"PortControllerAttachCount"=0,"PortControllerDataRoleSwapFailCount"=0,"PortControllerIrqCntUvdmStsUpd"=0,"PortControllerHvEnRecoveryCount"=0,"PortControllerIrqCntRxSrcCap"=0,"PortControllerIrqCntPdStsUpd"=0,"PortControllerIrqCntUvdmEnum"=0,"PortControllerIrqCntAppLd"=0,"PortControllerUvdmStatus"=0,"PortControllerSrdoCount"=0,"PortControllerDnSt"=0,"PortControllerVdoFailCount"=0,"PortControllerInpFetEnFailCount"=0,"PortControllerIrqCntUsb2Wak"=0,"PortControllerIrqCntRxIdSop"=0,"PortControllerPwrRoleSwapCount"=0,"PortControllerHardResetCount"=0,"PortControllerSrcTypes"=0,"PortControllerNEprPDOs"=0,"PortControllerIrqCntPwrStsUpd"=0,"PortControllerShortDetectCount"=0,"PortControllerSrdoRejectCount"=0,"PortControllerDataRoleSwapCount"=0,"PortControllerIrqCntRxRdo"=0,"PortControllerPwrRoleSwapFailCount"=0,"PortControllerIrqCntRxSnkCap"=0,"PortControllerCapMismatch"=0,"PortControllerMaxPower"=0,"PortControllerPortMode"=2,"PortControllerElectionFailReason"=0,"PortControllerSrdoRetryCount"=0,"PortControllerSrdyRejectCount"=0,"PortControllerIrqCntPlg"=0},{"PortControllerLoserReason"=1,"PortControllerEvtBuffer"=<000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000>,"PortControllerI2cErrCount"=0,"PortControllerIrqCntStsUpd"=0,"PortControllerFwVersion"=3155712,"PortControllerIrqCntConSrc"=0,"PortControllerSrdyCount"=0,"PortControllerIrqCntUsb2Plg"=0,"PortControllerPowerState"=255,"PortControllerFetStatus"=0,"PortControllerSurpriseNackCount"=0,"PortControllerPDst"=0,"PortControllerIrqCntldcm"=0,"PortControllerActiveContractRdo"=0,"PortControllerIrqCntAlert"=0,"PortControllerPortPDO"=(0,0,0,0,0,0,0,0,0,0,0,0,0),"PortControllerSurpriseAckCount"=0,"PortControllerWakeFailCount"=0,"PortControllerStuckCmdCount"=0,"PortControllerBootFlags"=0,"PortControllerNPDOs"=0,"PortControllerDetachCount"=0,"PortControllerIrqCntHrdRst"=0,"PortControllerAttachCount"=0,"PortControllerDataRoleSwapFailCount"=0,"PortControllerIrqCntUvdmStsUpd"=0,"PortControllerHvEnRecoveryCount"=0,"PortControllerIrqCntRxSrcCap"=0,"PortControllerIrqCntPdStsUpd"=0,"PortControllerIrqCntUvdmEnum"=0,"PortControllerIrqCntAppLd"=0,"PortControllerUvdmStatus"=0,"PortControllerSrdoCount"=0,"PortControllerDnSt"=0,"PortControllerVdoFailCount"=0,"PortControllerInpFetEnFailCount"=0,"PortControllerIrqCntUsb2Wak"=0,"PortControllerIrqCntRxIdSop"=0,"PortControllerPwrRoleSwapCount"=0,"PortControllerHardResetCount"=0,"PortControllerSrcTypes"=0,"PortControllerNEprPDOs"=0,"PortControllerIrqCntPwrStsUpd"=0,"PortControllerShortDetectCount"=0,"PortControllerSrdoRejectCount"=0,"PortControllerDataRoleSwapCount"=0,"PortControllerIrqCntRxRdo"=0,"PortControllerPwrRoleSwapFailCount"=0,"PortControllerIrqCntRxSnkCap"=0,"PortControllerCapMismatch"=0,"PortControllerMaxPower"=0,"PortControllerPortMode"=2,"PortControllerElectionFailReason"=0,"PortControllerSrdoRetryCount"=0,"PortControllerSrdyRejectCount"=0,"PortControllerIrqCntPlg"=0},{"PortControllerLoserReason"=1,"PortControllerEvtBuffer"=<000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000>,"PortControllerI2cErrCount"=0,"PortControllerIrqCntStsUpd"=0,"PortControllerFwVersion"=3155712,"PortControllerIrqCntConSrc"=0,"PortControllerSrdyCount"=0,"PortControllerIrqCntUsb2Plg"=0,"PortControllerPowerState"=255,"PortControllerFetStatus"=0,"PortControllerSurpriseNackCount"=0,"PortControllerPDst"=0,"PortControllerIrqCntldcm"=0,"PortControllerActiveContractRdo"=0,"PortControllerIrqCntAlert"=0,"PortControllerPortPDO"=(0,0,0,0,0,0,0,0,0,0,0,0,0),"PortControllerSurpriseAckCount"=0,"PortControllerWakeFailCount"=0,"PortControllerStuckCmdCount"=0,"PortControllerBootFlags"=0,"PortControllerNPDOs"=0,"PortControllerDetachCount"=0,"PortControllerIrqCntHrdRst"=0,"PortControllerAttachCount"=0,"PortControllerDataRoleSwapFailCount"=0,"PortControllerIrqCntUvdmStsUpd"=0,"PortControllerHvEnRecoveryCount"=0,"PortControllerIrqCntRxSrcCap"=0,"PortControllerIrqCntPdStsUpd"=0,"PortControllerIrqCntUvdmEnum"=0,"PortControllerIrqCntAppLd"=0,"PortControllerUvdmStatus"=0,"PortControllerSrdoCount"=0,"PortControllerDnSt"=0,"PortControllerVdoFailCount"=0,"PortControllerInpFetEnFailCount"=0,"PortControllerIrqCntUsb2Wak"=0,"PortControllerIrqCntRxIdSop"=0,"PortControllerPwrRoleSwapCount"=0,"PortControllerHardResetCount"=0,"PortControllerSrcTypes"=0,"PortControllerNEprPDOs"=0,"PortControllerIrqCntPwrStsUpd"=0,"PortControllerShortDetectCount"=0,"PortControllerSrdoRejectCount"=0,"PortControllerDataRoleSwapCount"=0,"PortControllerIrqCntRxRdo"=0,"PortControllerPwrRoleSwapFailCount"=0,"PortControllerIrqCntRxSnkCap"=0,"PortControllerCapMismatch"=0,"PortControllerMaxPower"=0,"PortControllerPortMode"=2,"PortControllerElectionFailReason"=0,"PortControllerSrdoRetryCount"=0,"PortControllerSrdyRejectCount"=0,"PortControllerIrqCntPlg"=0},{"PortControllerLoserReason"=1,"PortControllerEvtBuffer"=<021a023f025ff02303011a013ff140005ff1813004f019f1011a303f015f485f5f5e015f03021a023f025f03011a013ff140005ff1813004f019f1011a303f015f485f5f5e015ff01b03021a023f025ff02303011a013ff140005ff1813004f019f1011a303f015f485f5e015ff01b03021a023f025ff023>,"PortControllerI2cErrCount"=0,"PortControllerIrqCntStsUpd"=24,"PortControllerFwVersion"=3155712,"PortControllerIrqCntConSrc"=0,"PortControllerSrdyCount"=8,"PortControllerIrqCntUsb2Plg"=0,"PortControllerPowerState"=255,"PortControllerFetStatus"=0,"PortControllerSurpriseNackCount"=0,"PortControllerPDst"=0,"PortControllerIrqCntldcm"=0,"PortControllerActiveContractRdo"=1157962198,"PortControllerIrqCntAlert"=0,"PortControllerPortPDO"=(134320424,184617,307498,409926,0,0,0,0,0,0,0,0,0),"PortControllerSurpriseAckCount"=0,"PortControllerWakeFailCount"=0,"PortControllerStuckCmdCount"=0,"PortControllerBootFlags"=0,"PortControllerNPDOs"=4,"PortControllerDetachCount"=4,"PortControllerIrqCntHrdRst"=0,"PortControllerAttachCount"=4,"PortControllerDataRoleSwapFailCount"=0,"PortControllerIrqCntUvdmStsUpd"=22,"PortControllerHvEnRecoveryCount"=0,"PortControllerIrqCntRxSrcCap"=4,"PortControllerIrqCntPdStsUpd"=11,"PortControllerIrqCntUvdmEnum"=4,"PortControllerIrqCntAppLd"=0,"PortControllerUvdmStatus"=0,"PortControllerSrdoCount"=4,"PortControllerDnSt"=0,"PortControllerVdoFailCount"=0,"PortControllerInpFetEnFailCount"=0,"PortControllerIrqCntUsb2Wak"=0,"PortControllerIrqCntRxIdSop"=4,"PortControllerPwrRoleSwapCount"=0,"PortControllerHardResetCount"=0,"PortControllerSrcTypes"=0,"PortControllerNEprPDOs"=0,"PortControllerIrqCntPwrStsUpd"=12,"PortControllerShortDetectCount"=0,"PortControllerSrdoRejectCount"=0,"PortControllerDataRoleSwapCount"=0,"PortControllerIrqCntRxRdo"=0,"PortControllerPwrRoleSwapFailCount"=0,"PortControllerIrqCntRxSnkCap"=0,"PortControllerCapMismatch"=0,"PortControllerMaxPower"=0,"PortControllerPortMode"=2,"PortControllerElectionFailReason"=0,"PortControllerSrdoRetryCount"=0,"PortControllerSrdyRejectCount"=4,"PortControllerIrqCntPlg"=8})
+  |   "CycleCount" = 881
+  |   "ChargerData" = {"NotChargingReason"=128,"SlowChargingReason"=0,"PMUConfigured"=0,"PMUConfiguration"=0,"TimeChargingThermallyLimited"=0,"IsCharging"=0}
+  |   "ChargerConfiguration" = 0
+  |   "BatteryData" = {"CurrentCapacity"=66,"AppleRawMaxCapacity"=4839,"AppleRawCurrentCapacity"=3022,"AbsoluteCapacity"=0,"AvgTimeToEmpty"=93,"DesignCapacity"=6075,"NominalChargeCapacity"=4989,"FullChargeCapacity"=4839,"MaxCapacity"=100,"FullyCharged"=0,"RemainingCapacity"=3022,"BatteryPower"=18446744073709528828,"TrueRemainingCapacity"=0}
+  |   "AvgTimeToFull" = 65535
+  |   "AtCriticalLevel" = No
+  |   "BestAdapterIndex" = 0
+  |   "BootPathUpdated" = 1796626969
+  |   "SkipperNEIgnoreAtCritical" = No
+  |   "PostDischargeWaitSeconds" = 120
+  |   "Serial" = "F8Y2526HEE0Q1LTAH"
+  |   "FedDetails" = ({"FedStateOfCharge"=0,"FedPortPowerRole"=0,"FedProductID"=0,"FedDesignCapacity"=0,"FedPdSpecRevision"=0,"FedSnkConfReason"=0,"FedVendorID"=0,"FedExternalConnected"=0,"FedDualRolePower"=0,"FedRemainingCapacity"=0,"FedPwrPolicySt"=0,"FedSrcConfReason"=0},{"FedStateOfCharge"=0,"FedPortPowerRole"=0,"FedProductID"=0,"FedDesignCapacity"=0,"FedPdSpecRevision"=0,"FedSnkConfReason"=0,"FedVendorID"=0,"FedExternalConnected"=0,"FedDualRolePower"=0,"FedRemainingCapacity"=0,"FedPwrPolicySt"=0,"FedSrcConfReason"=0},{"FedStateOfCharge"=0,"FedPortPowerRole"=0,"FedProductID"=0,"FedDesignCapacity"=0,"FedPdSpecRevision"=0,"FedSnkConfReason"=0,"FedVendorID"=0,"FedExternalConnected"=0,"FedDualRolePower"=0,"FedRemainingCapacity"=0,"FedPwrPolicySt"=0,"FedSrcConfReason"=0},{"FedStateOfCharge"=0,"FedPortPowerRole"=0,"FedProductID"=0,"FedDesignCapacity"=0,"FedPdSpecRevision"=0,"FedSnkConfReason"=0,"FedVendorID"=0,"FedExternalConnected"=1,"FedDualRolePower"=0,"FedRemainingCapacity"=0,"FedPwrPolicySt"=0,"FedSrcConfReason"=0})
+  |   "UserVisiblePathUpdated" = 1797073665
+  |   "IOReportLegendPublic" = Yes
+  |   "InstantAmperage" = 18446744073709549625
+  |   "ManufacturerData" = <000000000b000100481400000431393134033030420341544c00000000000000>
+  |   "FullyCharged" = No
+  |   "DeviceName" = "bq40z651"
+  |   "AppleRawBatteryVoltage" = 11446
+  |   "IOGeneralInterest" = "IOCommand is not serializable"
+  |   "IOReportLegend" = ({"IOReportChannels"=((7167869599145487988,6460407809,"BatteryCycleCount")),"IOReportGroupName"="Battery","IOReportChannelInfo"={"IOReportChannelUnit"=0}})
+  |   "Amperage" = 18446744073709549625
+  |   "IsCharging" = No
+  |   "DesignCycleCount9C" = 1000
+  |   "PostChargeWaitSeconds" = 120
+  |   "BatteryPackCount" = 1
+  | }
+  | 
+  +-o AppleSmartBatteryPack  <class AppleSmartBatteryPack, id 0x1000009c0, registered, matched, active, busy 0 (4 ms), retain 9>
+  | +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009c1, registered, matched, active, busy 0 (1 ms), retain 8>
+  | | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c2, registered, matched, active, busy 0 (0 ms), retain 6>
+  | | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c6, registered, matched, active, busy 0 (0 ms), retain 6>
+  | +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009c7, registered, matched, active, busy 0 (3 ms), retain 8>
+  | | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c8, registered, matched, active, busy 0 (1 ms), retain 6>
+  | | +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009c9, registered, matched, active, busy 0 (0 ms), retain 6>
+  | +-o AppleSmartBatteryBank  <class AppleSmartBatteryBank, id 0x1000009ca, registered, matched, active, busy 0 (2 ms), retain 8>
+  |   +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009cb, registered, matched, active, busy 0 (2 ms), retain 6>
+  |   +-o AppleSmartBatteryCell  <class AppleSmartBatteryCell, id 0x1000009cc, registered, matched, active, busy 0 (2 ms), retain 6>
+  +-o AppleChargerData  <class AppleChargerData, id 0x1000009d0, registered, matched, active, busy 0 (2 ms), retain 6>
+
+
+=== pmset batt ===
+Now drawing from 'Battery Power'
+ -InternalBattery-0 (id=22216803)	66%; discharging; 19:59 remaining present: true

@@ -1,0 +1,22 @@
+2026-12-12 18:51:10 +0700 
+Assertion status system-wide:
+   BackgroundTask                 0
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    1
+   SoftwareUpdateTask             0
+   PreventSystemSleep             0
+   PreventSystemSleepSecurityIndicator 0
+   ExternalMedia                  0
+   InternalPreventDisplaySleep    1
+   PreventUserIdleSystemSleep     1
+   NetworkClientActive            0
+Listed by owning process:
+   pid 5467(Orca): [0x000223a8000582d4] 00:00:07 NoDisplaySleepAssertion named: "Electron"  
+   pid 339(powerd): [0x0002224b0001828e] 00:05:56 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"  
+   pid 339(powerd): [0x00022386001081b1] 00:00:31 InternalPreventDisplaySleep named: "com.apple.powermanagement.delayDisplayOff"  
+	Timeout will fire in 88 secs Action=TimeoutActionTurnOff
+   pid 819(UniversalControl): [0x0002239a000582d0] 00:00:21 PreventUserIdleDisplaySleep named: "com.apple.universalcontrol.preventDisplaySleep"  
+   pid 396(WindowServer): [0x00022386000982cd] 00:00:25 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:100000b0b service:AppleHIDKeyboardEventDriverV2 product:Apple Internal Keyboard / Trackpad eventType:3"  
+	Timeout will fire in 95 secs Action=TimeoutActionRelease
+No kernel assertions.

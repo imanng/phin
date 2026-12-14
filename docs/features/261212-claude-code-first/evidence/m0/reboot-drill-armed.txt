@@ -1,0 +1,4 @@
+armed_at: 2026-12-14T06:55:46Z
+pid: 47630
+disablesleep: 1
+post_reboot_command: spikes/m0-lid-override/m0-hardware-wizard.sh --post-reboot

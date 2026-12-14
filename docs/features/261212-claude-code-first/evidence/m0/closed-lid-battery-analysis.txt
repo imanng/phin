@@ -1,0 +1,16 @@
+heartbeat_count: 1736
+first_heartbeat_wall_time: 2026-12-12T07:52:52.745Z
+last_heartbeat_wall_time: 2026-12-12T08:22:52.173Z
+max_wall_gap_seconds: 1.0567493438720703
+wall_gaps_over_3_seconds: []
+lid_close_seen: True
+lid_open_after_close_seen: False
+self_lock_confirmed: True
+sleep_notification_seen: False
+power_notifications: []
+acquire_ok: True
+release_ok: True
+continuous_minus_absolute_start_seconds: 308916.9309217917
+continuous_minus_absolute_end_seconds: 308916.9309217916
+continuous_minus_absolute_delta_seconds: -1.1641532182693481e-10
+wake_notification_seen: False

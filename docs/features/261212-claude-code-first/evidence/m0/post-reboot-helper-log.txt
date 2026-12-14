@@ -1,0 +1,8 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-14 13:57:58.961 E  launchd[1:1148] [com.github.imanng.phin.m0spike.helper:] Unknown key for plist importer (key: _Quarantined type: bool)
+2026-12-14 13:57:58.961 E  launchd[1:1148] [com.github.imanng.phin.m0spike.helper:] Unknown key for plist importer (key: SHA256 type: data)
+2026-12-14 13:58:00.027 I  PhinM0Helper[575:1507] [com.github.imanng.phin.m0spike.helper:helper] restoration complete: helper launch
+2026-12-14 13:58:00.067 I  PhinM0Helper[575:1507] [com.github.imanng.phin.m0spike.helper:helper] launch recovery complete: settings restored and journal cleared
+2026-12-14 13:58:00.070 Df PhinM0Helper[575:1507] (libxpc.dylib) Code-signing requirement (identifier "com.github.imanng.phin.m0spike" and anchor apple generic and certificate leaf[subject.OU] = "9HY2XHRD57") set on connection
+2026-12-14 13:58:00.071 Df PhinM0Helper[575:1507] [com.apple.xpc:connection] [0x10364d6b0] activating connection: mach=true listener=true peer=false name=com.github.imanng.phin.m0spike.helper
+2026-12-14 13:58:00.071 I  PhinM0Helper[575:1507] [com.github.imanng.phin.m0spike.helper:helper] helper listening on com.github.imanng.phin.m0spike.helper

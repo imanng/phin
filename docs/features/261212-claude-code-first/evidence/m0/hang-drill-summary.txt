@@ -1,0 +1,7 @@
+kind: sigstop-renewal-expiry
+monitor_pid: 19723
+grant_lifetime_seconds: 8
+sigstop_sent_after_fresh_successful_renewal: yes
+seconds_until_restored_after_sigstop: 8.354
+disablesleep_after: 0
+log: hang-drill.jsonl

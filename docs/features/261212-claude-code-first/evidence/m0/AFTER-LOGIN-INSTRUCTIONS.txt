@@ -1,0 +1,3 @@
+M0 logout drill: after logging back in, tell Devin you are back.
+Devin will run: spikes/m0-lid-override/scripts/verify-desktop-ownership-test.sh logout
+If Devin is unavailable, run that command manually in the repo and preserve its output.

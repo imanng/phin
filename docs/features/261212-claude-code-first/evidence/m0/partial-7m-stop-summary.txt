@@ -1,0 +1,6 @@
+stop_reason: user stopped invalid interrupted acceptance run
+signal: TERM
+monitor_pid: 94844
+disablesleep_before: 1
+disablesleep_after: 0
+seconds_until_restored_after_terminate: 0.7

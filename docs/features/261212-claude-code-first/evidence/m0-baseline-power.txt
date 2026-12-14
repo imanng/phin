@@ -1,0 +1,56 @@
+M0 baseline captured before any power changes
+Manual recovery command: sudo pmset -a disablesleep 0; sudo pmset -b lowpowermode 0; sudo pmset -c lowpowermode 0
+
+--- pmset_g ---
+System-wide power settings:
+Currently in use:
+ standby              1
+ Sleep On Power Button 1
+ hibernatefile        /var/vm/sleepimage
+ powernap             1
+ networkoversleep     0
+ disksleep            10
+ sleep                1 (sleep prevented by powerd, caffeinate, caffeinate, coreaudiod)
+ hibernatemode        3
+ ttyskeepawake        1
+ displaysleep         10
+ tcpkeepalive         1
+ lowpowermode         0
+ womp                 1
+
+--- pmset_g_custom ---
+Battery Power:
+ Sleep On Power Button 1
+ lowpowermode         0
+ standby              1
+ hibernatemode        3
+ powernap             1
+ hibernatefile        /var/vm/sleepimage
+ ttyskeepawake        1
+ womp                 0
+ displaysleep         2
+ networkoversleep     0
+ sleep                1
+ lessbright           1
+ tcpkeepalive         1
+ disksleep            10
+AC Power:
+ Sleep On Power Button 1
+ lowpowermode         0
+ standby              1
+ hibernatemode        3
+ powernap             1
+ hibernatefile        /var/vm/sleepimage
+ ttyskeepawake        1
+ womp                 1
+ displaysleep         10
+ networkoversleep     0
+ sleep                1
+ tcpkeepalive         1
+ disksleep            10
+
+--- pmset_ps ---
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=22216803)	100%; charged; 0:00 remaining present: true
+--- manual_recovery_command_recorded_before_mutation ---
+sudo pmset -a disablesleep 0; sudo pmset -b lowpowermode 0; sudo pmset -c lowpowermode 0

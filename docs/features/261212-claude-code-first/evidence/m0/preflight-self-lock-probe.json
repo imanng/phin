@@ -1,0 +1,5 @@
+{
+  "detail" : "SACLockScreenImmediate resolves; it was not called",
+  "ok" : true,
+  "operation" : "self_lock_probe"
+}

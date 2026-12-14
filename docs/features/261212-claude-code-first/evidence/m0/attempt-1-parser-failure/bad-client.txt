@@ -1,0 +1,1 @@
+rejected_as_expected: Couldn’t communicate with a helper application.

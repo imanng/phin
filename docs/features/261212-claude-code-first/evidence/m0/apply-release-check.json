@@ -1,0 +1,98 @@
+{
+  "acquire" : {
+    "at" : "2026-12-12T07:52:48.028Z",
+    "detail" : "lid override applied and verified",
+    "expires_at" : "2026-12-12T07:52:57.831Z",
+    "grant_id" : "608E026F-FFE0-4C95-8B69-23B1225F6719",
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin-m0\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "acquire",
+    "original" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "detail" : "override applied, verified, released, and verified",
+  "during" : {
+    "at" : "2026-12-12T07:52:48.711Z",
+    "caller_owns_active_desktop" : true,
+    "detail" : "helper status",
+    "grant" : {
+      "connection_open" : true,
+      "expires_at" : "2026-12-12T07:52:57.831Z",
+      "id" : "608E026F-FFE0-4C95-8B69-23B1225F6719"
+    },
+    "journal" : {
+      "original_ac_lowpowermode" : 0,
+      "original_battery_lowpowermode" : 0,
+      "original_disablesleep" : 0,
+      "present" : true,
+      "state" : "applied",
+      "updated_at" : "2026-12-12T07:52:47.828Z"
+    },
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin-m0\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "status",
+    "power" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "grant_id" : "608E026F-FFE0-4C95-8B69-23B1225F6719",
+  "ok" : true,
+  "operation" : "apply_release_check",
+  "pmset_g_after" : "System-wide power settings:\n SleepDisabled\t\t0\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        \/var\/vm\/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                1 (sleep prevented by powerd, coreaudiod, caffeinate)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         2\n tcpkeepalive         1\n lowpowermode         0\n womp                 0\n",
+  "pmset_g_before" : "System-wide power settings:\n SleepDisabled\t\t0\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        \/var\/vm\/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                1 (sleep prevented by powerd, coreaudiod, caffeinate)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         2\n tcpkeepalive         1\n lowpowermode         0\n womp                 0\n",
+  "pmset_g_during" : "System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n standby              1\n Sleep On Power Button 1\n hibernatefile        \/var\/vm\/sleepimage\n powernap             1\n networkoversleep     0\n disksleep            10\n sleep                1 (sleep prevented by powerd, coreaudiod, caffeinate)\n hibernatemode        3\n ttyskeepawake        1\n displaysleep         2\n tcpkeepalive         1\n lowpowermode         0\n womp                 0\n",
+  "release" : {
+    "at" : "2026-12-12T07:52:49.219Z",
+    "detail" : "settings restored and journal cleared",
+    "ok" : true,
+    "operation" : "release",
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "reason" : "released by caller"
+  }
+}

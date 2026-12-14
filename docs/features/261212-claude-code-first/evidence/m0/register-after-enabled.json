@@ -1,0 +1,12 @@
+{
+  "bundle_identifier" : "com.github.imanng.phin.m0spike",
+  "bundle_path" : "\/Users\/niko\/orca\/workspaces\/phin\/cunner\/spikes\/m0-lid-override\/build\/PhinM0Spike.app",
+  "detail" : "register completed; approval may still be required",
+  "embedded_plist" : "\/Users\/niko\/orca\/workspaces\/phin\/cunner\/spikes\/m0-lid-override\/build\/PhinM0Spike.app\/Contents\/Library\/LaunchDaemons\/com.github.imanng.phin.m0spike.helper.plist",
+  "embedded_plist_exists" : true,
+  "ok" : true,
+  "opened_system_settings" : false,
+  "operation" : "register",
+  "status" : "enabled",
+  "status_raw" : 1
+}

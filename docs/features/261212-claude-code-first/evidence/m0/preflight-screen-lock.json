@@ -1,0 +1,8 @@
+{
+  "detail" : "2026-12-12 14:52:41.027 sysadminctl[1580:4107206] screenLock delay is 300 seconds",
+  "exit_status" : 0,
+  "ok" : true,
+  "operation" : "screen_lock_status",
+  "screen_locked_now" : false,
+  "stderr" : "2026-12-12 14:52:41.027 sysadminctl[1580:4107206] screenLock delay is 300 seconds"
+}

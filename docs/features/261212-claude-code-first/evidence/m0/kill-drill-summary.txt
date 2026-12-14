@@ -1,0 +1,6 @@
+kind: kill-9
+monitor_pid: 17988
+disablesleep_before: 1
+disablesleep_after: 0
+seconds_until_restored_after_trigger: 0.8
+log: kill-drill.jsonl

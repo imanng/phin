@@ -1,0 +1,25 @@
+2026-12-14 14:42:29 +0700 
+Assertion status system-wide:
+   BackgroundTask                 0
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    0
+   SoftwareUpdateTask             0
+   PreventSystemSleep             0
+   PreventSystemSleepSecurityIndicator 0
+   ExternalMedia                  0
+   InternalPreventDisplaySleep    1
+   PreventUserIdleSystemSleep     0
+   NetworkClientActive            0
+   InternalPreventSleep           1
+Listed by owning process:
+   pid 661(nsurlsessiond): [0x00000a87000b8509] 00:00:31 BackgroundTask named: "NSURLSessionTask B5AE08B2-997A-4C2E-9C4F-DD6B1141AA15"  
+	Timeout will fire in 10768 secs Action=TimeoutActionTurnOff
+   pid 358(powerd): [0x00000a92000d8518] 00:00:11 InternalPreventSleep named: "PM configd - Wait for Device enumeration"  
+	Assertion applied on Battery power also
+   pid 358(powerd): [0x0000079400108379] 00:04:25 InternalPreventDisplaySleep named: "com.apple.powermanagement.delayDisplayOff"  
+	Timeout will fire in 35 secs Action=TimeoutActionTurnOff
+   pid 415(WindowServer): [0x0000003a00098022] 00:01:48 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:100000b1d service:AppleMultitouchDevice product:Apple Internal Keyboard / Trackpad eventType:11"  
+	Timeout will fire in 492 secs Action=TimeoutActionRelease
+Kernel Assertions: 0x100=MAGICWAKE
+   id=556  level=255 0x100=MAGICWAKE creat=14/12/26, 14:00 description=en0 owner=IOSkywalkNetworkBSDClient

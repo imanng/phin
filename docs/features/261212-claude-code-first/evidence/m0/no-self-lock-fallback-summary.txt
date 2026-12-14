@@ -1,0 +1,8 @@
+exit_code: 1
+screen_lock_status: 2026-12-12 18:12:28.923 sysadminctl[21462:4302803] screenLock delay is 300 seconds
+events:
+monitor_start 
+self_lock_fallback_check 2026-12-12 18:12:28.850 sysadminctl[21458:4302794] screenLock delay is 300 seconds
+monitor_abort self-lock disabled and sysadminctl does not require an immediate password
+disablesleep_now: 0
+pass: yes

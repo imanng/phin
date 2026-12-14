@@ -1,0 +1,4 @@
+mode: switch
+armed_at: 2026-12-13T03:40:32Z
+armed_local: 2026-12-13 10:40:32
+pid: 65715

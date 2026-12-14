@@ -1,0 +1,30 @@
+heartbeat_count: 1812
+first_heartbeat_wall_time: 2026-12-12T15:32:39.938Z
+last_heartbeat_wall_time: 2026-12-12T16:19:09.552Z
+max_wall_gap_seconds: 910.0928101539612
+wall_gaps_over_3_seconds: [910.093]
+lid_close_seen: True
+lid_open_after_close_seen: False
+self_lock_confirmed: True
+sleep_notification_seen: True
+power_notifications: ['can_system_sleep', 'system_will_sleep', 'will_sleep']
+acquire_ok: True
+release_ok: True
+first_lid_close_wall_time: 2026-12-12T15:32:56.606Z
+lid_open_before_release_seen: False
+continuous_lid_closed_seconds_before_release: 1843.9627752304077
+closed_heartbeat_count: 1795
+display_count_zero_while_closed: True
+battery_power_sources_seen: ['Battery Power']
+battery_percent_start_end: [40, 37]
+battery_temperature_min_celsius: 31.19
+battery_temperature_max_celsius: 33.59
+continuous_minus_absolute_start_seconds: 319078.3791323333
+continuous_minus_absolute_end_seconds: 319986.7643698333
+continuous_minus_absolute_delta_seconds: 908.3852374999551
+max_any_event_wall_gap_seconds: 909.5105381011963
+any_event_wall_gaps_over_3_seconds: [909.511]
+continuous_minus_absolute_first_event_seconds: 319078.37913204165
+continuous_minus_absolute_last_event_seconds: 319986.7643704583
+continuous_minus_absolute_event_delta_seconds: 908.3852384166676
+wake_notification_seen: False

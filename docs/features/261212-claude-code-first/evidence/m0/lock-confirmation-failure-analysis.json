@@ -1,0 +1,85 @@
+{
+  "checks": {
+    "acquire_ok": true,
+    "confirmation_failed": true,
+    "final_disablesleep_zero": true,
+    "journal_absent": true,
+    "lock_attempt_seen": true,
+    "real_sleep_clock_evidence": true,
+    "release_after_failed_confirmation": true,
+    "release_ok": true,
+    "release_readback_disablesleep_zero": true,
+    "screen_locked_at_confirmation": true,
+    "simulated_confirmation_failure": true,
+    "sleep_notification_after_release": true
+  },
+  "clock_offset_delta_after_release_seconds": 9.414431750000404,
+  "final_power": {
+    "ac_lowpowermode": 0,
+    "battery_lowpowermode": 0,
+    "disablesleep": 0
+  },
+  "journal_present": false,
+  "lock_confirmation": {
+    "confirmed": false,
+    "event": "self_lock_confirmation",
+    "mach_absolute_seconds": 2618.7519989166667,
+    "mach_continuous_seconds": 2618.751996125,
+    "screen_locked": true,
+    "simulated_confirmation_failure": true,
+    "wall_seconds": 1797234041.591672,
+    "wall_time": "2026-12-14T07:40:41.592Z"
+  },
+  "max_wall_gap_after_release_seconds": 11.5121591091156,
+  "monitor_exit_event": {
+    "event": "monitor_end",
+    "exit_code": 0,
+    "mach_absolute_seconds": 2717.2559462916665,
+    "mach_continuous_seconds": 2726.6703778333335,
+    "wall_seconds": 1797234149.5104442,
+    "wall_time": "2026-12-14T07:42:29.510Z"
+  },
+  "pass": true,
+  "pmset_entering_sleep_lines_after_release": [
+    "2026-12-14 14:42:05 +0700 Sleep               \tEntering Sleep state due to 'Idle Sleep':TCPKeepAlive=active Using AC (Charge:99%) 13 secs"
+  ],
+  "power_notifications_after_release": [
+    "can_system_sleep",
+    "system_will_sleep",
+    "will_sleep"
+  ],
+  "release_reason": "self-lock confirmation failed",
+  "release_result_detail": "settings restored and journal cleared",
+  "seconds_lid_close_to_release": 0.43802690505981445,
+  "seconds_release_to_sleep_notification": 78.78698110580444,
+  "sleep_notification_after_release": {
+    "event": "power_notification",
+    "facts": {
+      "battery_temperature": {
+        "celsius": 31.79,
+        "raw": 3179,
+        "reported": true,
+        "source": "AppleSmartBatteryPack.BatteryData.Temperature"
+      },
+      "displays": {
+        "builtin": 0,
+        "external": 0,
+        "total": 0
+      },
+      "lid_closed": true,
+      "power": {
+        "battery_charging": false,
+        "battery_percent": 99,
+        "providing_source": "AC Power"
+      },
+      "screen_locked": true
+    },
+    "mach_absolute_seconds": 2697.8600608333336,
+    "mach_continuous_seconds": 2697.8600599166666,
+    "message_type": 3758097008,
+    "name": "can_system_sleep",
+    "wall_seconds": 1797234120.700077,
+    "wall_time": "2026-12-14T07:42:00.700Z"
+  },
+  "wake_notification_after_release": null
+}

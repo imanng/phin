@@ -1,0 +1,23 @@
+M0 final evidence audit
+=======================
+slice01 apply/release/restore: PASS
+atomic journal tests: PASS
+30-minute controlled closed-lid battery run: PASS — 1843.9627752304077
+self-lock confirmed in controlled run: PASS
+built-in display off while closed: PASS
+failed lock confirmation releases and sleeps: PASS
+one-hour-delay authentication: PASS
+no-self-lock fallback blocks use: PASS
+one-hour-delay no-self-lock fallback: PASS
+kill -9 recovery: PASS
+SIGSTOP renewal-expiry recovery: PASS
+helper restart pending journal recovery: PASS
+reboot pending journal recovery: PASS
+fast-user-switching ownership release: PASS
+logout ownership release: PASS
+battery/AC comparison: PASS
+plain lid-close real sleep detection: PASS
+Apple-menu real sleep detection: PASS
+
+summary: 18/18 audited evidence checks passed
+known caveats: no fully independent battery-temperature sensor reading; lock-failure drill used fault injection; AC comparison was short; one-hour-authentication reopen evidence uses an interactive upper bound rather than a direct lid-open event
