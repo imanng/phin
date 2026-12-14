@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust tests
+    runs-on: macos-26
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install pinned Rust toolchain
+        run: ./scripts/install-rustup.sh
+
+      - name: Check formatting
+        run: "$HOME/.cargo/bin/cargo fmt --all -- --check"
+
+      - name: Clippy
+        run: "$HOME/.cargo/bin/cargo clippy --locked --workspace --all-targets -- -D warnings"
+
+      - name: Test
+        run: "$HOME/.cargo/bin/cargo test --locked --workspace"
+
+      - name: Build workspace
+        run: "$HOME/.cargo/bin/cargo build --locked --workspace"
+
+  xcode:
+    name: macOS Xcode build
+    runs-on: macos-26
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install pinned XcodeGen
+        run: ./scripts/install-xcodegen.sh
+
+      - name: Generate Xcode project
+        run: ./scripts/generate-xcode-project.sh
+
+      - name: Build app and helper
+        run: ./scripts/build-macos.sh

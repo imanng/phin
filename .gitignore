@@ -1,0 +1,8 @@
+/target/
+/.tools/
+/.build/
+/apps/macos/Phin.xcodeproj/
+/apps/macos/Generated/
+.DS_Store
+xcuserdata/
+*.xcuserstate

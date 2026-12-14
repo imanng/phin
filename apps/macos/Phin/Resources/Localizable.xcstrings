@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "menu.bar_accessibility" : {
+      "comment" : "VoiceOver label for the menu bar icon",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phin"
+          }
+        }
+      }
+    },
+    "menu.keep_awake.hour" : {
+      "comment" : "Starts the default one-hour session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep awake for 1 hour"
+          }
+        }
+      }
+    },
+    "welcome.body" : {
+      "comment" : "First-launch explanation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Phin in your Mac's menu bar whenever you want to keep it awake."
+          }
+        }
+      }
+    },
+    "welcome.title" : {
+      "comment" : "First-launch title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Phin"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

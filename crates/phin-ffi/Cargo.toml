@@ -1,0 +1,18 @@
+[package]
+name = "phin-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "phin_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "phin-uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+phin-core.workspace = true
+uniffi = { workspace = true, features = ["cli"] }
