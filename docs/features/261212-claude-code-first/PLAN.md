@@ -230,12 +230,12 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** approve the helper in System Settings.
 
-- [ ] "Set up…" opens the setup view. "Continue to approval" opens the macOS approval. "Not now" goes back, and any lid-open session continues.
-- [ ] On every connection, the helper checks the caller's code signature and that the caller's user owns the active desktop session.
-- [ ] Each grant is bound to its connection, renews while it's needed, and expires on its own. Killing the app restores the setting within 10 seconds.
-- [ ] Every write is read back, and the journal is atomic and root-owned. At boot and on relaunch, the helper finishes any pending restoration before it accepts a grant.
-- [ ] The helper can set and restore Low Power Mode, and "sleep now" works through it.
-- [ ] The app and helper exchange versions. After an update, a helper with a different version restores first and is then replaced. Record whether replacing it needs approval again.
+- [x] "Set up…" opens the setup view. "Continue to approval" opens the macOS approval. "Not now" goes back, and any lid-open session continues.
+- [x] On every connection, the helper checks the caller's code signature and that the caller's user owns the active desktop session.
+- [x] Each grant is bound to its connection, renews while it's needed, and expires on its own. Killing the app restores the setting within 10 seconds.
+- [x] Every write is read back, and the journal is atomic and root-owned. At boot and on relaunch, the helper finishes any pending restoration before it accepts a grant.
+- [x] The helper can set and restore Low Power Mode, and "sleep now" works through it.
+- [x] The app and helper exchange versions. After an update, a helper with a different version restores first and is then replaced. Record whether replacing it needs approval again.
 
 ### 12 · Lid-closed sessions with self-lock and stricter limits
 

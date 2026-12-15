@@ -1,0 +1,11 @@
+Log excerpt captured immediately after the relaunch drill with:
+log show --last 5m --info --predicate 'subsystem == "dev.anng.phin.helper"' --style compact
+
+2026-12-15 13:45:15.133 I  PhinHelper[38717:282ece] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 13:45:15.219 I  PhinHelper[38717:28410e] [dev.anng.phin.helper:helper] override acquired; grant=3C49C2F0-F00F-4D79-9571-A15BFB093B61
+2026-12-15 13:45:19.298 E  launchd[1:28449f] [dev.anng.phin.helper:] Unknown key for plist importer (key: _Quarantined type: bool)
+2026-12-15 13:45:19.298 E  launchd[1:28449f] [dev.anng.phin.helper:] Unknown key for plist importer (key: SHA256 type: data)
+2026-12-15 13:45:20.134 I  PhinHelper[39757:2844fc] [dev.anng.phin.helper:helper] restoration complete: helper launch
+2026-12-15 13:45:20.142 I  PhinHelper[39757:2844fc] [dev.anng.phin.helper:helper] launch recovery complete: settings restored and journal cleared
+2026-12-15 13:45:20.161 I  PhinHelper[39757:2844fc] [dev.anng.phin.helper:helper] helper listening on dev.anng.phin.helper
+2026-12-15 13:45:20.174 I  PhinHelper[39757:284500] [dev.anng.phin.helper:helper] accepted XPC connection

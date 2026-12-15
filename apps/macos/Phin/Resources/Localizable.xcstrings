@@ -1092,6 +1092,126 @@
           }
         }
       }
+    },
+    "menu.lid_setup": {
+      "comment": "Opens lid-closed helper setup",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up…"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.title": {
+      "comment": "Lid-closed setup title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake with the lid closed"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.body": {
+      "comment": "Lid-closed setup explanation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS needs approval once. Phin then checks that lid-closed mode works on this Mac."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.not_now": {
+      "comment": "Leaves lid-closed setup without approval",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.continue": {
+      "comment": "Continues to macOS helper approval",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue to approval"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.checking": {
+      "comment": "Power helper status is being checked",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the power helper…"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.approved": {
+      "comment": "Power helper is approved and current",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power helper is approved."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.updating": {
+      "comment": "Power helper is being updated",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin is updating the power helper."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.approval_required": {
+      "comment": "Power helper needs System Settings approval",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve Phin’s power helper in System Settings, then return here."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.not_ready": {
+      "comment": "Power helper is not ready",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power helper isn’t ready yet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

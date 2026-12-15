@@ -1,0 +1,3 @@
+state label=session-before-setup lifecycle=active setup=false sessions=user-1 helperStatus=enabled helperVersion=1
+state label=setup-open lifecycle=active setup=true sessions=user-1 helperStatus=enabled helperVersion=1
+state label=after-not-now lifecycle=active setup=false sessions=user-1 helperStatus=enabled helperVersion=1

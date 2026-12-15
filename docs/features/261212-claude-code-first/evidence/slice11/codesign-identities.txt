@@ -1,0 +1,64 @@
+## outer app
+Executable=/private/tmp/PhinSlice11Probe.app/Contents/MacOS/Phin
+Identifier=dev.anng.phin
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=785 flags=0x0(none) hashes=18+3 location=embedded
+Signature size=4775
+Authority=Apple Development: An Nguyen (8AXPR9Q9G5)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=15 Dec 2026 at 14:14:24
+Info.plist entries=22
+TeamIdentifier=9HY2XHRD57
+Sealed Resources version=2 rules=13 files=7
+Internal requirements count=1 size=176
+Total signatures=1
+Chosen signature=1
+## probe executable
+Executable=/private/tmp/PhinSlice11Probe.app/Contents/MacOS/Phin
+Identifier=dev.anng.phin
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=785 flags=0x0(none) hashes=18+3 location=embedded
+Signature size=4775
+Authority=Apple Development: An Nguyen (8AXPR9Q9G5)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=15 Dec 2026 at 14:14:24
+Info.plist entries=22
+TeamIdentifier=9HY2XHRD57
+Sealed Resources version=2 rules=13 files=7
+Internal requirements count=1 size=176
+Total signatures=1
+Chosen signature=1
+## helper
+Executable=/private/tmp/PhinSlice11Probe.app/Contents/MacOS/PhinHelper
+Identifier=dev.anng.phin.helper
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=1144 flags=0x0(none) hashes=30+2 location=embedded
+Signature size=4775
+Authority=Apple Development: An Nguyen (8AXPR9Q9G5)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=15 Dec 2026 at 14:14:24
+Info.plist=not bound
+TeamIdentifier=9HY2XHRD57
+Sealed Resources=none
+Internal requirements count=1 size=180
+Total signatures=1
+Chosen signature=1
+## bad client
+Executable=/private/tmp/PhinSlice11Probe.app/Contents/MacOS/PhinPowerHelperBadClient
+Identifier=dev.anng.phin.badclient
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=763 flags=0x0(none) hashes=18+2 location=embedded
+Signature size=4775
+Authority=Apple Development: An Nguyen (8AXPR9Q9G5)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=15 Dec 2026 at 14:14:24
+Info.plist=not bound
+TeamIdentifier=9HY2XHRD57
+Sealed Resources=none
+Internal requirements count=1 size=184
+Total signatures=1
+Chosen signature=1

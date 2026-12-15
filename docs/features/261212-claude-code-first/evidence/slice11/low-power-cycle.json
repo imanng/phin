@@ -1,0 +1,178 @@
+{
+  "acquire" : {
+    "at" : "2026-12-15T06:44:21.417Z",
+    "detail" : "lid override applied and verified",
+    "expires_at" : "2026-12-15T06:44:29.204Z",
+    "grant_id" : "F3A3B6A6-C2D7-41B0-BCC1-33DDACC39734",
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "acquire",
+    "original" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "after" : {
+    "at" : "2026-12-15T06:44:22.173Z",
+    "caller_owns_active_desktop" : true,
+    "detail" : "helper status",
+    "grant" : null,
+    "helper_version" : 1,
+    "journal" : {
+      "present" : false
+    },
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : false
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "status",
+    "power" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    }
+  },
+  "before" : {
+    "at" : "2026-12-15T06:44:21.606Z",
+    "caller_owns_active_desktop" : true,
+    "detail" : "helper status",
+    "grant" : {
+      "connection_open" : true,
+      "expires_at" : "2026-12-15T06:44:29.204Z",
+      "id" : "F3A3B6A6-C2D7-41B0-BCC1-33DDACC39734"
+    },
+    "helper_version" : 1,
+    "journal" : {
+      "original_ac_lowpowermode" : 0,
+      "original_battery_lowpowermode" : 0,
+      "original_disablesleep" : 0,
+      "present" : true,
+      "state" : "applied",
+      "updated_at" : "2026-12-15T06:44:21.199Z"
+    },
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "status",
+    "power" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "during" : {
+    "at" : "2026-12-15T06:44:21.703Z",
+    "caller_owns_active_desktop" : true,
+    "detail" : "helper status",
+    "grant" : {
+      "connection_open" : true,
+      "expires_at" : "2026-12-15T06:44:29.204Z",
+      "id" : "F3A3B6A6-C2D7-41B0-BCC1-33DDACC39734"
+    },
+    "helper_version" : 1,
+    "journal" : {
+      "original_ac_lowpowermode" : 0,
+      "original_battery_lowpowermode" : 0,
+      "original_disablesleep" : 0,
+      "present" : true,
+      "state" : "applied",
+      "updated_at" : "2026-12-15T06:44:21.608Z"
+    },
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "status",
+    "power" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 1,
+      "disablesleep" : 1
+    }
+  },
+  "ok" : true,
+  "operation" : "low_power_cycle",
+  "release" : {
+    "at" : "2026-12-15T06:44:22.000Z",
+    "detail" : "settings restored and journal cleared",
+    "ok" : true,
+    "operation" : "release",
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "reason" : "released by caller"
+  },
+  "set_result" : {
+    "at" : "2026-12-15T06:44:21.678Z",
+    "detail" : "battery Low Power Mode enabled and verified",
+    "ok" : true,
+    "operation" : "set_battery_low_power_mode",
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 1,
+      "disablesleep" : 1
+    }
+  },
+  "target_battery_lowpowermode" : 1
+}

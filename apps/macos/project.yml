@@ -25,6 +25,10 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: PhinHelper
+      - path: SharedPowerHelper
+    dependencies:
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
     settings:
       base:
         PRODUCT_NAME: PhinHelper
@@ -38,6 +42,7 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Phin
+      - path: SharedPowerHelper
       - path: Generated/UniFFI/phin_ffi.swift
       - path: LaunchDaemons/dev.anng.phin.helper.plist
         buildPhase:
@@ -57,6 +62,8 @@ targets:
           destination: wrapper
           subpath: Contents/MacOS
       - sdk: IOKit.framework
+      - sdk: Security.framework
+      - sdk: ServiceManagement.framework
     info:
       path: Generated/Phin-Info.plist
       properties:

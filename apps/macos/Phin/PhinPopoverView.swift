@@ -6,16 +6,20 @@ struct PhinPopoverView: View {
 
     var body: some View {
         Group {
-            switch model.snapshot.lifecycle {
-            case .starting, .active, .warning, .grace:
-                AwakePopoverView(model: model)
-            case .idle:
-                if hasStartedFirstSession {
-                    MenuOffPopoverView(model: model)
-                } else {
-                    WelcomePopoverView(startBlockerText: model.startBlockerText) {
-                        hasStartedFirstSession = true
-                        model.startDefaultSession()
+            if model.showingLidClosedSetup {
+                LidClosedSetupView(model: model)
+            } else {
+                switch model.snapshot.lifecycle {
+                case .starting, .active, .warning, .grace:
+                    AwakePopoverView(model: model)
+                case .idle:
+                    if hasStartedFirstSession {
+                        MenuOffPopoverView(model: model)
+                    } else {
+                        WelcomePopoverView(startBlockerText: model.startBlockerText) {
+                            hasStartedFirstSession = true
+                            model.startDefaultSession()
+                        }
                     }
                 }
             }
@@ -139,10 +143,124 @@ private struct MenuOffPopoverView: View {
                     .foregroundStyle(.secondary)
             }
 
-            LidGuidanceRow()
+            LidGuidanceRow(setupAction: {
+                model.showLidClosedSetup()
+            })
         }
         .padding(18)
         .frame(width: 380)
+    }
+}
+
+private struct LidClosedSetupView: View {
+    @ObservedObject var model: PhinAppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PopoverHeader()
+
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "laptopcomputer")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(PhinTheme.accentText)
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("setup.lid_closed.title")
+                        .font(.system(size: 21, weight: .semibold))
+                    Text("setup.lid_closed.body")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: statusSymbolName)
+                    .foregroundStyle(statusColor)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(statusTitleKey)
+                        .font(.subheadline.weight(.medium))
+                    if let powerHelperError = model.powerHelperError {
+                        Text(powerHelperError)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(statusColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+
+            HStack(spacing: 12) {
+                Button("setup.lid_closed.not_now") {
+                    model.dismissLidClosedSetup()
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+
+                Spacer()
+
+                if showsContinueButton {
+                    Button("setup.lid_closed.continue") {
+                        model.continueToPowerHelperApproval()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(PhinTheme.accent)
+                    .controlSize(.large)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    .disabled(model.powerHelperBusy)
+                }
+            }
+        }
+        .padding(18)
+        .frame(width: 380)
+    }
+
+    private var showsContinueButton: Bool {
+        model.powerHelperServiceStatus != .enabled ||
+            model.powerHelperVersion != PhinPowerHelperConstants.helperVersion ||
+            model.powerHelperError != nil
+    }
+
+    private var statusTitleKey: LocalizedStringKey {
+        if model.powerHelperBusy {
+            return "setup.lid_closed.checking"
+        }
+        switch model.powerHelperServiceStatus {
+        case .enabled:
+            return model.powerHelperVersion == PhinPowerHelperConstants.helperVersion
+                ? "setup.lid_closed.approved"
+                : "setup.lid_closed.updating"
+        case .requiresApproval:
+            return "setup.lid_closed.approval_required"
+        case .notRegistered, .notFound, .unknown:
+            return "setup.lid_closed.not_ready"
+        }
+    }
+
+    private var statusSymbolName: String {
+        switch model.powerHelperServiceStatus {
+        case .enabled:
+            model.powerHelperError == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+        case .requiresApproval:
+            "lock.shield"
+        case .notRegistered, .notFound, .unknown:
+            "exclamationmark.triangle.fill"
+        }
+    }
+
+    private var statusColor: Color {
+        switch model.powerHelperServiceStatus {
+        case .enabled:
+            model.powerHelperError == nil ? .green : .orange
+        case .requiresApproval, .notRegistered, .notFound, .unknown:
+            .orange
+        }
     }
 }
 
@@ -249,7 +367,9 @@ private struct AwakePopoverView: View {
                 }
             }
 
-            LidGuidanceRow()
+            LidGuidanceRow(setupAction: {
+                model.showLidClosedSetup()
+            })
 
             HStack(spacing: 12) {
                 if model.canExtendUserSession {
@@ -300,6 +420,8 @@ private struct WarningCallout: View {
 }
 
 private struct LidGuidanceRow: View {
+    var setupAction: (() -> Void)?
+
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "laptopcomputer")
@@ -312,6 +434,15 @@ private struct LidGuidanceRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if let setupAction {
+                Spacer(minLength: 8)
+                Button("menu.lid_setup", action: setupAction)
+                    .buttonStyle(.borderless)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(PhinTheme.accentText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

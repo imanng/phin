@@ -1,0 +1,86 @@
+{
+  "hold_pid": 51427,
+  "pass": true,
+  "replace_rc": 0,
+  "replacement_1_to_2": {
+    "detail": "the power helper was replaced",
+    "error": null,
+    "helper_version": 2,
+    "ok": true,
+    "opened_system_settings": false,
+    "operation": "coordinator_reconcile",
+    "replaced_version": 1,
+    "replacement_required_approval": false,
+    "service_status": "enabled"
+  },
+  "replacement_2_to_1": {
+    "detail": "the power helper was replaced",
+    "error": null,
+    "helper_version": 1,
+    "ok": true,
+    "opened_system_settings": false,
+    "operation": "coordinator_reconcile",
+    "replaced_version": 2,
+    "replacement_required_approval": false,
+    "service_status": "enabled"
+  },
+  "restore_rc": 0,
+  "version1_status": {
+    "at": "2026-12-15T07:14:25.774Z",
+    "caller_owns_active_desktop": true,
+    "detail": "helper status",
+    "grant": null,
+    "helper_version": 1,
+    "journal": {
+      "present": false
+    },
+    "journal_directory_attributes": {
+      "exists": true,
+      "group_owner_account_id": 0,
+      "group_owner_account_name": "wheel",
+      "owner_account_id": 0,
+      "owner_account_name": "root",
+      "posix_permissions_octal": "700"
+    },
+    "journal_file_attributes": {
+      "exists": false
+    },
+    "journal_path": "/private/var/db/phin/lid-override-journal.json",
+    "ok": true,
+    "operation": "status",
+    "power": {
+      "ac_lowpowermode": 0,
+      "battery_lowpowermode": 0,
+      "disablesleep": 0
+    }
+  },
+  "version2_status": {
+    "at": "2026-12-15T07:14:16.808Z",
+    "caller_owns_active_desktop": true,
+    "detail": "helper status",
+    "grant": null,
+    "helper_version": 2,
+    "journal": {
+      "present": false
+    },
+    "journal_directory_attributes": {
+      "exists": true,
+      "group_owner_account_id": 0,
+      "group_owner_account_name": "wheel",
+      "owner_account_id": 0,
+      "owner_account_name": "root",
+      "posix_permissions_octal": "700"
+    },
+    "journal_file_attributes": {
+      "exists": false
+    },
+    "journal_path": "/private/var/db/phin/lid-override-journal.json",
+    "ok": true,
+    "operation": "status",
+    "power": {
+      "ac_lowpowermode": 0,
+      "battery_lowpowermode": 0,
+      "disablesleep": 0
+    }
+  }
+}

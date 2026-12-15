@@ -1,0 +1,25 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-15 14:12:04.880 I  PhinHelper[41430:287bd9] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:08.532 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:08.542 I  PhinHelper[41430:287bd9] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:09.292 I  PhinHelper[41430:287bd9] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:26.828 I  PhinHelper[41430:287bd9] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:26.835 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:13:27.669 I  PhinHelper[41430:287bd9] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:12.261 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:12.695 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] override acquired; grant=33572E1F-24B8-4BED-9E49-13E4AD6A132D
+2026-12-15 14:14:13.315 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:13.565 I  PhinHelper[41430:2861d2] [dev.anng.phin.helper:helper] restoration complete: manual recovery request
+2026-12-15 14:14:14.142 E  launchd[1:295290] [dev.anng.phin.helper:] Unknown key for plist importer (key: _Quarantined type: bool)
+2026-12-15 14:14:14.142 E  launchd[1:295290] [dev.anng.phin.helper:] Unknown key for plist importer (key: SHA256 type: data)
+2026-12-15 14:14:14.179 I  PhinHelper[51455:2957ef] [dev.anng.phin.helper:helper] launch recovery complete: no journal; nothing to restore
+2026-12-15 14:14:14.190 I  PhinHelper[51455:2957ef] [dev.anng.phin.helper:helper] helper listening on dev.anng.phin.helper
+2026-12-15 14:14:14.196 I  PhinHelper[51455:2957f0] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:16.753 I  PhinHelper[51455:2957f0] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:25.101 I  PhinHelper[51455:2957f0] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:25.666 E  launchd[1:2958d5] [dev.anng.phin.helper:] Unknown key for plist importer (key: _Quarantined type: bool)
+2026-12-15 14:14:25.666 E  launchd[1:2958d5] [dev.anng.phin.helper:] Unknown key for plist importer (key: SHA256 type: data)
+2026-12-15 14:14:25.709 I  PhinHelper[51606:295b15] [dev.anng.phin.helper:helper] launch recovery complete: no journal; nothing to restore
+2026-12-15 14:14:25.722 I  PhinHelper[51606:295b15] [dev.anng.phin.helper:helper] helper listening on dev.anng.phin.helper
+2026-12-15 14:14:25.729 I  PhinHelper[51606:295b16] [dev.anng.phin.helper:helper] accepted XPC connection
+2026-12-15 14:14:25.744 I  PhinHelper[51606:295b16] [dev.anng.phin.helper:helper] accepted XPC connection

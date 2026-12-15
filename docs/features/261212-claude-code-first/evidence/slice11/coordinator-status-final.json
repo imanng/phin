@@ -1,0 +1,8 @@
+{
+  "detail" : "the power helper answered",
+  "error" : null,
+  "helper_version" : 1,
+  "ok" : true,
+  "operation" : "coordinator_status",
+  "service_status" : "enabled"
+}

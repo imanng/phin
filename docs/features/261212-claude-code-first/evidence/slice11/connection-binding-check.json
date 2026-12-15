@@ -1,0 +1,57 @@
+{
+  "acquire" : {
+    "at" : "2026-12-15T06:44:20.725Z",
+    "detail" : "lid override applied and verified",
+    "expires_at" : "2026-12-15T06:44:28.707Z",
+    "grant_id" : "23A5E0D3-C3DA-4191-ACE9-40A9EC7F6684",
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "acquire",
+    "original" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "ok" : true,
+  "operation" : "connection_binding_check",
+  "release" : {
+    "at" : "2026-12-15T06:44:20.950Z",
+    "detail" : "settings restored and journal cleared",
+    "ok" : true,
+    "operation" : "release",
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "reason" : "released by caller"
+  },
+  "second_connection_renew" : {
+    "at" : "2026-12-15T06:44:20.727Z",
+    "detail" : "grant is bound to a different connection",
+    "ok" : false,
+    "operation" : "renew"
+  }
+}

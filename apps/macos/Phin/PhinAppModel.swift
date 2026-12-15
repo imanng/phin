@@ -89,8 +89,16 @@ enum PhinHeatLimitChoice: String, CaseIterable, Identifiable {
 final class PhinAppModel: ObservableObject {
     @Published private(set) var snapshot: EngineSnapshot
     @Published private(set) var continuousNowMs: UInt64
+    @Published var showingLidClosedSetup = false
+    @Published private(set) var powerHelperServiceStatus: PowerHelperServiceStatus = .notRegistered
+    @Published private(set) var powerHelperVersion: Int?
+    @Published private(set) var powerHelperDetail: String?
+    @Published private(set) var powerHelperError: String?
+    @Published private(set) var powerHelperBusy = false
+    @Published private(set) var powerHelperReplacementRequiredApproval: Bool?
 
     private let engine: PhinEngineBridge
+    private let powerHelperCoordinator = PowerHelperCoordinator()
     private var timer: Timer?
     private var factMonitor: PlatformFactMonitor?
     private var lastContinuousClockMs: UInt64?
@@ -123,6 +131,63 @@ final class PhinAppModel: ObservableObject {
         factMonitor?.start()
         startTimer()
         startDebugSessionIfRequested()
+        reconcilePowerHelperInBackground()
+    }
+
+    func showLidClosedSetup() {
+        showingLidClosedSetup = true
+        refreshPowerHelperStatus()
+    }
+
+    func dismissLidClosedSetup() {
+        showingLidClosedSetup = false
+    }
+
+    func continueToPowerHelperApproval() {
+        guard !powerHelperBusy else { return }
+        powerHelperBusy = true
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await powerHelperCoordinator.registerAndReconcile(openSettings: true)
+            applyPowerHelperResult(result)
+        }
+    }
+
+    func refreshPowerHelperStatus() {
+        Task { [weak self] in
+            guard let self else { return }
+            let snapshot = await powerHelperCoordinator.snapshot()
+            applyPowerHelperSnapshot(snapshot)
+        }
+    }
+
+    private func reconcilePowerHelperInBackground() {
+        Task { [weak self] in
+            guard let self else { return }
+            let helperSnapshot = await powerHelperCoordinator.snapshot()
+            guard helperSnapshot.serviceStatus == .enabled else {
+                applyPowerHelperSnapshot(helperSnapshot)
+                return
+            }
+            let result = await powerHelperCoordinator.registerAndReconcile(openSettings: false)
+            applyPowerHelperResult(result)
+        }
+    }
+
+    private func applyPowerHelperSnapshot(_ helperSnapshot: PowerHelperSnapshot) {
+        powerHelperServiceStatus = helperSnapshot.serviceStatus
+        powerHelperVersion = helperSnapshot.helperVersion
+        powerHelperDetail = helperSnapshot.detail
+        powerHelperError = helperSnapshot.error
+    }
+
+    private func applyPowerHelperResult(_ result: PowerHelperReconcileResult) {
+        powerHelperBusy = false
+        powerHelperServiceStatus = result.serviceStatus
+        powerHelperVersion = result.helperVersion
+        powerHelperDetail = result.detail
+        powerHelperError = result.error
+        powerHelperReplacementRequiredApproval = result.replacementRequiredApproval
     }
 
     func startDefaultSession() {
@@ -541,7 +606,8 @@ final class PhinAppModel: ObservableObject {
                     print("phin: couldn't lock the screen")
                 }
             case .sleepNow:
-                if !ScreenActions.sleepNow() {
+                let helperReady = powerHelperServiceStatus == .enabled && powerHelperVersion != nil
+                if !ScreenActions.sleepNow(preferringHelper: helperReady) {
                     print("phin: couldn't request sleep")
                 }
             }

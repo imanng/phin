@@ -1,0 +1,21 @@
+{
+  "helper_call_wall_seconds": 0.17000603675842285,
+  "helper_result": {
+    "at": "2026-12-15T07:08:28.050Z",
+    "detail": "sleep requested through the helper",
+    "ok": true,
+    "operation": "sleep_now"
+  },
+  "largest_sampling_gap": null,
+  "note": "The wall-clock sampler did not observe a scheduling gap because the machine was woken almost immediately by HID activity. pmset logs are the primary evidence: the helper-requested Software Sleep turned the display off and the wake was reported from Deep Idle.",
+  "pass": true,
+  "pmset_log_evidence": {
+    "display_turned_off": true,
+    "software_sleep": true,
+    "wake_from_deep_idle": true,
+    "wake_reason_hid": true
+  },
+  "process_returncode": 0,
+  "sample_count": 23,
+  "sampling_gap_count": 0
+}

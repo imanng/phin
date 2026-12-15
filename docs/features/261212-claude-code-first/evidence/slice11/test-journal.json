@@ -1,0 +1,47 @@
+{
+  "checks" : [
+    {
+      "detail" : "a written journal decodes to the same value",
+      "name" : "write-load",
+      "ok" : true
+    },
+    {
+      "detail" : "the final journal is a complete JSON document",
+      "name" : "complete-file",
+      "ok" : true
+    },
+    {
+      "detail" : "an interrupted temp write is visible for diagnostics",
+      "name" : "stale-temp-visible",
+      "ok" : true
+    },
+    {
+      "detail" : "an interrupted temp write does not affect the complete journal",
+      "name" : "stale-temp-ignored",
+      "ok" : true
+    },
+    {
+      "detail" : "renaming replaces the prior complete journal",
+      "name" : "atomic-replace",
+      "ok" : true
+    },
+    {
+      "detail" : "clearing removes the journal",
+      "name" : "clear",
+      "ok" : true
+    },
+    {
+      "detail" : "a corrupt final file is rejected rather than treated as authoritative",
+      "name" : "corrupt-rejected",
+      "ok" : true
+    },
+    {
+      "detail" : "test file permissions can be inspected; production root ownership is checked by the hardware wizard",
+      "name" : "permissions-recorded",
+      "ok" : true
+    }
+  ],
+  "detail" : "journal tests passed",
+  "ok" : true,
+  "operation" : "test_journal"
+}

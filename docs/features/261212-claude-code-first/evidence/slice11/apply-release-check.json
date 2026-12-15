@@ -1,0 +1,94 @@
+{
+  "acquire" : {
+    "at" : "2026-12-15T06:44:01.502Z",
+    "detail" : "lid override applied and verified",
+    "expires_at" : "2026-12-15T06:44:09.480Z",
+    "grant_id" : "6AFCBF43-1D40-402A-AE64-8F7C38B30967",
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "acquire",
+    "original" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "during" : {
+    "at" : "2026-12-15T06:44:02.057Z",
+    "caller_owns_active_desktop" : true,
+    "detail" : "helper status",
+    "grant" : {
+      "connection_open" : true,
+      "expires_at" : "2026-12-15T06:44:09.480Z",
+      "id" : "6AFCBF43-1D40-402A-AE64-8F7C38B30967"
+    },
+    "helper_version" : 1,
+    "journal" : {
+      "original_ac_lowpowermode" : 0,
+      "original_battery_lowpowermode" : 0,
+      "original_disablesleep" : 0,
+      "present" : true,
+      "state" : "applied",
+      "updated_at" : "2026-12-15T06:44:01.479Z"
+    },
+    "journal_directory_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "700"
+    },
+    "journal_file_attributes" : {
+      "exists" : true,
+      "group_owner_account_id" : 0,
+      "group_owner_account_name" : "wheel",
+      "owner_account_id" : 0,
+      "owner_account_name" : "root",
+      "posix_permissions_octal" : "600"
+    },
+    "journal_path" : "\/private\/var\/db\/phin\/lid-override-journal.json",
+    "ok" : true,
+    "operation" : "status",
+    "power" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 1
+    }
+  },
+  "ok" : true,
+  "operation" : "apply_release_check",
+  "release" : {
+    "at" : "2026-12-15T06:44:02.290Z",
+    "detail" : "settings restored and journal cleared",
+    "ok" : true,
+    "operation" : "release",
+    "readback" : {
+      "ac_lowpowermode" : 0,
+      "battery_lowpowermode" : 0,
+      "disablesleep" : 0
+    },
+    "reason" : "released by caller"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "at" : "2026-12-15T06:44:22Z",
+  "detail" : "Couldn’t communicate with a helper application.",
+  "ok" : false,
+  "operation" : "ping"
+}

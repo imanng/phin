@@ -16,6 +16,30 @@ enum ScreenActions {
     }
 
     @discardableResult
+    static func sleepNow(preferringHelper: Bool) -> Bool {
+        guard preferringHelper else { return sleepNow() }
+        DispatchQueue.global(qos: .userInitiated).async {
+            if !sleepNowThroughHelper(), !sleepNow() {
+                print("phin: couldn't request sleep through the helper or directly")
+            }
+        }
+        return true
+    }
+
+    private static func sleepNowThroughHelper() -> Bool {
+        let client = PowerHelperClient()
+        defer { client.invalidate() }
+        let result = client.call(operation: "sleep_now", timeout: 5) { proxy, done in
+            proxy.sleepNow(reply: done)
+        }
+        if result["ok"] as? Bool == true {
+            return true
+        }
+        print("phin: helper sleep request failed: \(result["detail"] as? String ?? "unknown error")")
+        return false
+    }
+
+    @discardableResult
     static func sleepNow() -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")

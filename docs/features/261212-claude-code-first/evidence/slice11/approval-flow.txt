@@ -1,0 +1,34 @@
+Approval and registration evidence
+==================================
+
+Signing identity: Apple Development: An Nguyen (8AXPR9Q9G5), team 9HY2XHRD57.
+SMAppService accepted this Apple Development-signed app/helper pair on this development machine.
+
+Initial setup reconciliation returned service_status=requiresApproval with
+opened_system_settings=true and detail "the power helper needs approval in System
+Settings". The macOS Login Items settings window opened, and the user approved Phin.
+A later status reached service_status=enabled.
+
+The first enabled registration was intentionally invalidated during harness
+development because the probe bundle had been rebuilt in place after registration.
+That stale BTM record reported enabled while launchd had no dev.anng.phin.helper
+job. After a controlled unregister/register cycle, the first immediate register
+attempt once returned "Operation not permitted" with service_status=notRegistered;
+a second reconcile then registered cleanly and ping returned helper_version=1. This
+race is why PowerHelperCoordinator now retries registration after an unregister.
+
+Final status after all replacement drills:
+
+{
+  "detail" : "the power helper answered",
+  "error" : null,
+  "helper_version" : 1,
+  "ok" : true,
+  "operation" : "coordinator_status",
+  "service_status" : "enabled"
+}
+
+Version-replacement approval result: replacement_required_approval=false in both
+directions (1 -> 2 and 2 -> 1). Replacing the helper did not require another user
+approval on this machine. The original approval was a one-time System Settings
+approval.

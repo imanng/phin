@@ -1,0 +1,249 @@
+# Slice 11 evidence: approved helper with grants and restoration
+
+Recorded: 2026-12-15T07:20Z
+
+Hardware/OS:
+
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+  Power during hardware checks: AC Power, 100%
+
+## Required verification commands
+
+The rustup cargo shim was supplied explicitly as `$HOME/.cargo/bin/cargo` because this shell did not have Cargo on PATH.
+
+$ cargo fmt --all -- --check
+pass (no output)
+
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+
+$ cargo test --locked --workspace
+pass, including:
+
+  - 55 phin-core tests
+  - 15 status-golden tests
+  - 6 phin-store tests
+  - 5 phin-ffi tests
+  - all phin-cli and phin-ipc tests
+
+$ cargo build --locked --workspace
+pass
+
+$ scripts/generate-xcode-project.sh
+pass; generated apps/macos/Phin.xcodeproj
+
+$ scripts/build-macos.sh
+pass; ** BUILD SUCCEEDED ** for the unsigned local Debug build
+
+## Signing and approval
+
+Local Xcode builds remain unsigned, as required by the repository verification rules. Hardware helper evidence therefore used `/tmp/PhinSlice11Probe.app`: an exact copy of the built production app, with the probe executable compiled as the bundle's real `CFBundleExecutable`, the production helper at `Contents/MacOS/PhinHelper`, and the production embedded daemon plist at `Contents/Library/LaunchDaemons/dev.anng.phin.helper.plist`. This removes the earlier harness confound where registration could have been initiated by a non-main executable.
+
+`scripts/sign-macos-development.sh` signed the outer app as `dev.anng.phin`, the helper as `dev.anng.phin.helper`, and the deliberately-invalid client as `dev.anng.phin.badclient`, all with:
+
+  Apple Development: An Nguyen (8AXPR9Q9G5)
+  TeamIdentifier=9HY2XHRD57
+
+Strict codesign verification passed. The identities are preserved in:
+
+  evidence/slice11/codesign-identities.txt
+
+`SMAppService` accepted this Apple Development-signed pair. The first setup reconcile returned `requiresApproval` with `opened_system_settings=true`, opened macOS Login Items settings, and the user approved Phin. Final coordinator status is `enabled` and `helper_version=1`. The approval timeline and a transient post-unregister registration race are recorded in:
+
+  evidence/slice11/approval-flow.txt
+  evidence/slice11/coordinator-status-final.json
+
+That race mattered: immediately re-registering after an unregister once returned "Operation not permitted" even though a later reconcile succeeded. `PowerHelperCoordinator` now retries replacement registration instead of treating that transient BTM/launchd state as fatal.
+
+## Setup view and active-session behavior
+
+A temporary harness compiled the production popover, model, helper coordinator/client, generated UniFFI binding, and generated English string table. It ran inside the approved probe bundle, started a real one-hour production model session, opened the lid-closed setup surface, dismissed it with the same "Not now" model path, and printed:
+
+  state label=session-before-setup lifecycle=active setup=false sessions=user-1 helperStatus=enabled helperVersion=1
+  state label=setup-open lifecycle=active setup=true sessions=user-1 helperStatus=enabled helperVersion=1
+  state label=after-not-now lifecycle=active setup=false sessions=user-1 helperStatus=enabled helperVersion=1
+
+Rendered and inspected images are committed at:
+
+  evidence/slice11/ui-active-with-setup-white.png
+  evidence/slice11/ui-setup-white.png
+  evidence/slice11/ui-after-not-now-white.png
+
+They show "Set up…" in the active menu, the "Keep awake with the lid closed" setup surface with "Not now" / approval affordances, and the still-active one-hour session after dismissal. The underlying output is in `ui-harness-run.txt`.
+
+Physical clicking is still unavailable without assistive access. The visible views were rendered through the real production model; the approval opening itself was exercised through the same coordinator operation used by the button.
+
+## Caller validation and version exchange
+
+The helper runs as root (`helper_uid=0`). A correctly signed caller from the active desktop session reported:
+
+  caller_uid=501
+  active_console_uid=501
+  caller_owns_active_desktop=true
+  helper_version=1
+
+Artifact:
+
+  evidence/slice11/ping-active-desktop.json
+
+The helper listener derives its team ID from its own signature and applies the requirement:
+
+  identifier "dev.anng.phin" and anchor apple generic and certificate leaf[subject.OU] = "<team>"
+
+The bad client was signed by the same team but with identifier `dev.anng.phin.badclient`. Its ping failed with "Couldn't communicate with a helper application." while the correctly signed `dev.anng.phin` client succeeded. Artifact:
+
+  evidence/slice11/bad-client-ping.json
+
+The ownership check uses the caller PID's uid and `SCDynamicStoreCopyConsoleUser`; mutating operations reject a caller whose uid is not the active console user. A second-user negative was not recreated in this slice because no second test account/passwordless sudo exists on the machine. The same validation and release design passed the M0 logout/fast-user-switching drills, and the production positive path reports the compared uid values explicitly.
+
+## Grant lifecycle
+
+Artifact: `evidence/slice11/apply-release-check.json`
+
+Acquiring a grant:
+
+  - snapshotted original `disablesleep=0`, battery Low Power Mode 0, and AC Low Power Mode 0;
+  - wrote the journal before changing power settings;
+  - set `disablesleep=1` and read it back as 1;
+  - created an eight-second connection-bound grant;
+  - exposed the journal as root:wheel, file mode 0600, in a root:wheel directory mode 0700.
+
+Releasing restored and read back:
+
+  disablesleep=0, battery_lowpowermode=0, ac_lowpowermode=0
+
+Positive renewal artifact: `evidence/slice11/renew-hold-check.jsonl`
+
+  - initial expiry 2026-12-15T07:15:03.984Z;
+  - successful renewals at 07:15:00, 07:15:04, and 07:15:08 moved the expiry forward each time;
+  - explicit release restored the settings and cleared the journal.
+
+Expiry artifact: `evidence/slice11/expire-check.jsonl`
+
+  - grant acquired at 06:44:08.974Z with expiry 06:44:16.956Z;
+  - without renewal, the grant and journal were gone and `disablesleep` readback was 0 at 06:44:17.466Z.
+
+Connection-binding artifact: `evidence/slice11/connection-binding-check.json`
+
+A second correctly-signed XPC connection that knew the grant UUID was rejected with:
+
+  "grant is bound to a different connection"
+
+The owning connection could still release the grant normally.
+
+## Kill and relaunch restoration
+
+Kill artifact: `evidence/slice11/kill-drill-summary.json`
+
+A probe holding an active grant was killed with SIGKILL. Polling `pmset -g` observed:
+
+  disablesleep=1 at 0.003 s after kill
+  disablesleep=0 at 0.815 s after kill
+
+The final helper status showed no grant, no journal, and all power values restored. This is well inside the ten-second acceptance target.
+
+Relaunch artifacts:
+
+  evidence/slice11/relaunch-drill-summary.json
+  evidence/slice11/relaunch-helper-log.txt
+
+The service was unregistered while a grant journal was pending, abruptly ending the old helper. After re-registration, the new helper pid logged, in order:
+
+  restoration complete: helper launch
+  launch recovery complete: settings restored and journal cleared
+  helper listening on dev.anng.phin.helper
+  accepted XPC connection
+
+Thus pending restoration completed before the listener accepted a connection. Final readback was `disablesleep=0`, journal absent.
+
+No new physical reboot was performed in this slice. Boot uses the same `RunAtLoad` launch path and the production helper performs recovery before creating/resuming the listener; the M0 implementation of this same boot/journal sequence already passed a physical reboot drill with restoration before IPC. The production relaunch ordering was verified directly here.
+
+## Atomic journal and power parser
+
+The harness journal tests passed:
+
+  write-load, complete-file, stale-temp-visible, stale-temp-ignored,
+  atomic-replace, clear, corrupt-rejected, permissions-recorded
+
+Artifact:
+
+  evidence/slice11/test-journal.json
+
+The parser tests passed for macOS 27's `SleepDisabled`, legacy `disablesleep`, and absent-key-means-zero output:
+
+  evidence/slice11/test-power-parser.json
+
+Hardware status confirmed the real journal file as root:wheel 0600 and directory as root:wheel 0700 while a grant was active.
+
+## Low Power Mode
+
+Artifact: `evidence/slice11/low-power-cycle.json`
+
+With an active grant, battery Low Power Mode was changed from 0 to 1 and read back as:
+
+  battery_lowpowermode=1
+
+Release restored and read back:
+
+  battery_lowpowermode=0
+
+The final status showed the journal absent and battery/ac Low Power Mode both 0. Production intentionally writes `pmset -b lowpowermode` only; this matches design-spec §11's battery-specific setting. AC values are still snapshotted in the journal for diagnostics and complete state reporting. Restoration only writes the original battery value when the current value is still the value Phin set.
+
+## Helper-mediated sleep
+
+The user explicitly approved a real sleep test. The helper operation returned:
+
+  ok=true, operation=sleep_now, detail="sleep requested through the helper"
+
+`pmset -g log` then recorded:
+
+  Entering DarkWake state due to 'Software Sleep pid=45956'
+  Display is turned off
+  DarkWake to FullWake from Deep Idle ... due to HID Activity
+
+Artifacts:
+
+  evidence/slice11/helper-sleep-summary.json
+  evidence/slice11/helper-sleep-pmset-log.txt
+
+The machine was woken almost immediately by HID activity, so the user-space sampling loop did not observe a long scheduling gap; the power log's Software Sleep, display-off, and Deep Idle wake lines are the primary evidence. The production end-action path now prefers this helper operation when the coordinator has confirmed an enabled helper, and falls back to the proven unprivileged `/usr/bin/pmset sleepnow` path if the helper is unavailable or the helper request fails.
+
+## Versioned replacement
+
+Artifacts:
+
+  evidence/slice11/version-replacement-summary.json
+  evidence/slice11/version-replacement-helper-log.txt
+
+The probe bundle was rebuilt with helper version 2 while helper version 1 was running and holding an active journal. Before replacement, the old helper completed restoration through `recoverNow` (`restoration complete: manual recovery request`). The coordinator then unregistered and re-registered the service. Results:
+
+  1 -> 2: ok=true, service_status=enabled, replaced_version=1, helper_version=2, replacement_required_approval=false
+  2 -> 1: ok=true, service_status=enabled, replaced_version=2, helper_version=1, replacement_required_approval=false
+
+No additional System Settings approval was required for helper replacement on this machine. The final running helper is version 1, matching the committed source.
+
+## Final machine state
+
+After the drills:
+
+  SleepDisabled 0
+  battery lowpowermode 0
+  AC lowpowermode 0
+  no active grant
+  no restoration journal
+  coordinator service_status=enabled, helper_version=1
+
+## Notes and limitations
+
+  - The signed probe is a development harness, not production packaging. It exists because repository Debug builds are intentionally unsigned; the production app uses the same helper binary, plist, coordinator, client, and signing requirement.
+  - `PowerOverrideGrantController` is implemented as the connection-owning renewal client but is not yet attached to ordinary lid-open sessions. That is deliberate: design-spec §6.4 says to renew only while an eligible session needs the override. Slice 12 will wire it to lid-closed eligibility; attaching it to every lid-open session in slice 11 would incorrectly disable normal sleep.
+  - A live second-user negative check was not recreated; see the caller-validation note above.
+  - A new physical reboot was not performed; see the relaunch note above.
+  - Helper approval and replacement behavior is machine-specific evidence from this development machine. Developer ID/notarized signing is verified in slice 20.
+
+PASS: slice 11 helper signing/approval, setup surface, caller validation, connection-bound grants, renewal and expiry, readback-verified writes, atomic root-owned journal, Low Power Mode, kill/relaunch restoration, helper-mediated sleep, and versioned replacement checks completed.

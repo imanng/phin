@@ -1,0 +1,22 @@
+{
+  "checks" : [
+    {
+      "detail" : "macOS 27's SleepDisabled key is parsed as disablesleep=1",
+      "name" : "macos27-sleepdisabled-readback",
+      "ok" : true
+    },
+    {
+      "detail" : "the legacy disablesleep key remains supported",
+      "name" : "legacy-disablesleep-readback",
+      "ok" : true
+    },
+    {
+      "detail" : "an absent key still means the default zero value",
+      "name" : "absent-means-zero",
+      "ok" : true
+    }
+  ],
+  "detail" : "power parser tests passed",
+  "ok" : true,
+  "operation" : "test_power_parser"
+}

@@ -1,0 +1,24 @@
+2026-12-15 14:08:27 +0700 Sleep               	Entering DarkWake state due to 'Software Sleep pid=45956':TCPKeepAlive=active Using AC (Charge:100%) 2 secs    
+2026-12-15 14:08:27 +0700 Assertions          	PID 358(powerd) Created InternalPreventSleep "com.apple.powermanagement.darkwakelinger" 00:00:00  id:0x0xd00008ac0 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Notification        	Display is turned off                                                      	          
+2026-12-15 14:08:28 +0700 Assertions          	PID 358(powerd) Released PreventUserIdleSystemSleep "Powerd - Prevent sleep while display is on" 01:00:59  id:0x0x1000084d0 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 388(timed) Summary NoIdleSleepAssertion "com.apple.timed.ntp" 00:00:00  id:0x0x100008ac1 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 45698(caffeinate) Summary PreventUserIdleSystemSleep "caffeinate command-line tool" 00:00:23  id:0x0x100008abc [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 52635(Claude) Summary NoIdleSleepAssertion "Electron" 00:07:43  id:0x0x100008a7e [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 45698(caffeinate) Summary PreventSystemSleep "caffeinate command-line tool" 00:00:23  id:0x0x700008abd [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 415(WindowServer) Summary UserIsActive "com.apple.iohideventsystem.queue.tickle serviceID:100000b0b service:AppleHIDKeyboardEventDriverV2 product:Apple Internal Keyboard / Trackpad eventType:3" 00:00:24  id:0x0x90000a27a [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 358(powerd) Summary InternalPreventSleep "com.apple.powermanagement.darkwakelinger" 00:00:00  id:0x0xd00008ac0 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:28 +0700 Assertions          	PID 358(powerd) Summary InternalPreventDisplaySleep "com.apple.powermanagement.delayDisplayOff" 00:00:51  id:0x0x1000008379 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:29 +0700 Assertions          	Summary- [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp] Using AC(Charge:           
+2026-12-15 14:08:29 +0700 Assertions          	PID 415(WindowServer) TurnedOn UserIsActive "com.apple.iohideventsystem.queue.tickle serviceID:100000b1d service:AppleMultitouchDevice product:Apple Internal Keyboard / Trackpad eventType:11" 00:00:00  id:0x0x90000a27a [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:29 +0700 Wake                	DarkWake to FullWake from Deep Idle [CDNVA] : due to HID Activity Using AC (Charge:100%)           
+2026-12-15 14:08:29 +0700 WakeDetails         	DriverReason:smc.sysState.Wake(0x70070000) - DriverDetails:                
+DriverReason:lid - DriverDetails:                                          
+DriverReason:SMC.OutboxNotEmpty - DriverDetails:                           
+DriverReason:RTP.multi-touch - DriverDetails:                              
+2026-12-15 14:08:29 +0700 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          910       	
+2026-12-15 14:08:29 +0700 WakeTime            	WakeTime: 0.004 sec                                                        	          
+2026-12-15 14:08:29 +0700 Assertions          	PID 910(nfcd) Created SystemIsActive "nfcd[process:nfcd, _NFBuiltinSession,sessionID:5]" 00:00:00  id:0x0xc00008adc [System: PrevIdle PrevSleep DeclUser SysAct SRPrevSleep IntPrevDisp kCPU kDisp]          
+2026-12-15 14:08:29 +0700 Notification        	Display is turned on                                                       	          
+2026-12-15 14:08:30 +0700 Assertions          	PID 910(nfcd) Released SystemIsActive "nfcd[process:nfcd, _NFBuiltinSession,sessionID:5]" 00:00:00  id:0x0xc00008adc [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp IPushSrvc kCPU kDisp]          
+2026-12-15 14:08:32 +0700 Assertions          	PID 358(powerd) TimedOut InternalPreventSleep "com.apple.powermanagement.darkwakelinger" 00:00:05  id:0x0xd00008ac0 [System: PrevIdle PrevSleep DeclUser SRPrevSleep IntPrevDisp kCPU kDisp]          

@@ -1,0 +1,65 @@
+{
+  "final_helper_status": {
+    "at": "2026-12-15T06:44:59.568Z",
+    "caller_owns_active_desktop": true,
+    "detail": "helper status",
+    "grant": null,
+    "helper_version": 1,
+    "journal": {
+      "present": false
+    },
+    "journal_directory_attributes": {
+      "exists": true,
+      "group_owner_account_id": 0,
+      "group_owner_account_name": "wheel",
+      "owner_account_id": 0,
+      "owner_account_name": "root",
+      "posix_permissions_octal": "700"
+    },
+    "journal_file_attributes": {
+      "exists": false
+    },
+    "journal_path": "/private/var/db/phin/lid-override-journal.json",
+    "ok": true,
+    "operation": "status",
+    "power": {
+      "ac_lowpowermode": 0,
+      "battery_lowpowermode": 0,
+      "disablesleep": 0
+    }
+  },
+  "hold_pid": 39612,
+  "kind": "kill-9-connection-close",
+  "pass": true,
+  "samples": [
+    {
+      "disablesleep": 1,
+      "t": 0.0025027079999997426
+    },
+    {
+      "disablesleep": 1,
+      "t": 0.13840104199999992
+    },
+    {
+      "disablesleep": 1,
+      "t": 0.272720042
+    },
+    {
+      "disablesleep": 1,
+      "t": 0.408249375
+    },
+    {
+      "disablesleep": 1,
+      "t": 0.5426046250000001
+    },
+    {
+      "disablesleep": 1,
+      "t": 0.675958042
+    },
+    {
+      "disablesleep": 0,
+      "t": 0.814507458
+    }
+  ],
+  "seconds_until_disablesleep_zero": 0.814507458
+}

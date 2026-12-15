@@ -1,0 +1,69 @@
+{
+  "disablesleep_after": 0,
+  "hold_pid": 39699,
+  "hold_rc": 1,
+  "journal_present_after": false,
+  "pass": true,
+  "ping": {
+    "active_console_uid": 501,
+    "active_grant": false,
+    "at": "2026-12-15T06:45:20.232Z",
+    "caller_owns_active_desktop": true,
+    "caller_pid": 39763,
+    "caller_uid": 501,
+    "detail": "helper is reachable",
+    "helper_uid": 0,
+    "helper_version": 1,
+    "ok": true,
+    "operation": "ping"
+  },
+  "ping_rc": 0,
+  "register": {
+    "detail": "the power helper is current",
+    "error": null,
+    "helper_version": 1,
+    "ok": true,
+    "opened_system_settings": false,
+    "operation": "coordinator_reconcile",
+    "replaced_version": null,
+    "replacement_required_approval": null,
+    "service_status": "enabled"
+  },
+  "register_rc": 0,
+  "status": {
+    "at": "2026-12-15T06:45:20.292Z",
+    "caller_owns_active_desktop": true,
+    "detail": "helper status",
+    "grant": null,
+    "helper_version": 1,
+    "journal": {
+      "present": false
+    },
+    "journal_directory_attributes": {
+      "exists": true,
+      "group_owner_account_id": 0,
+      "group_owner_account_name": "wheel",
+      "owner_account_id": 0,
+      "owner_account_name": "root",
+      "posix_permissions_octal": "700"
+    },
+    "journal_file_attributes": {
+      "exists": false
+    },
+    "journal_path": "/private/var/db/phin/lid-override-journal.json",
+    "ok": true,
+    "operation": "status",
+    "power": {
+      "ac_lowpowermode": 0,
+      "battery_lowpowermode": 0,
+      "disablesleep": 0
+    }
+  },
+  "status_rc": 0,
+  "unregister": {
+    "detail": "unregister completed",
+    "ok": true,
+    "operation": "service_unregister"
+  },
+  "unregister_rc": 0
+}

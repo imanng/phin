@@ -1,0 +1,13 @@
+{
+  "active_console_uid" : 501,
+  "active_grant" : false,
+  "at" : "2026-12-15T07:16:27.143Z",
+  "caller_owns_active_desktop" : true,
+  "caller_pid" : 55547,
+  "caller_uid" : 501,
+  "detail" : "helper is reachable",
+  "helper_uid" : 0,
+  "helper_version" : 1,
+  "ok" : true,
+  "operation" : "ping"
+}
