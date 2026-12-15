@@ -636,6 +636,426 @@
           }
         }
       }
+    },
+    "menu.warning.battery.detail": {
+      "comment": "Safety warning detail for a low battery",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery is low. Plug in to keep going."
+          }
+        }
+      }
+    },
+    "menu.warning.heat.detail": {
+      "comment": "Safety warning detail for thermal state",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac is hot. Let it cool down to keep going."
+          }
+        }
+      }
+    },
+    "menu.warning.battery_temp.detail": {
+      "comment": "Safety warning detail for battery temperature",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The battery is too hot. Let it cool down to keep going."
+          }
+        }
+      }
+    },
+    "menu.start_blocked.battery": {
+      "comment": "Reason starting is blocked by the battery floor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t start: the battery is at or below your %u%% limit. Plug in first."
+          }
+        }
+      }
+    },
+    "menu.start_blocked.heat": {
+      "comment": "Reason starting is blocked by thermal state",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t start: your Mac is already too hot."
+          }
+        }
+      }
+    },
+    "menu.start_blocked.battery_temp": {
+      "comment": "Reason starting is blocked by battery temperature",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t start: the battery is already too hot."
+          }
+        }
+      }
+    },
+    "menu.stopped_format": {
+      "comment": "Stopped-reason prefix",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped: %@"
+          }
+        }
+      }
+    },
+    "menu.stop_reason.battery": {
+      "comment": "Stopped reason for the battery floor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the battery reached your limit"
+          }
+        }
+      }
+    },
+    "menu.stop_reason.heat": {
+      "comment": "Stopped reason for thermal state",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your Mac stayed hot"
+          }
+        }
+      }
+    },
+    "menu.stop_reason.battery_temp": {
+      "comment": "Stopped reason for battery temperature",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the battery stayed too hot"
+          }
+        }
+      }
+    },
+    "settings.battery_floor_open": {
+      "comment": "Lid-open battery floor setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop at battery level (lid open)"
+          }
+        }
+      }
+    },
+    "settings.heat_open": {
+      "comment": "Lid-open thermal limit setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop when my Mac gets (lid open)"
+          }
+        }
+      }
+    },
+    "settings.heat.warm": {
+      "comment": "Warm thermal limit",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm"
+          }
+        }
+      }
+    },
+    "settings.heat.hot": {
+      "comment": "Hot thermal limit",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hot"
+          }
+        }
+      }
+    },
+    "settings.heat.very_hot": {
+      "comment": "Very hot thermal limit",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very hot"
+          }
+        }
+      }
+    },
+    "settings.battery_temperature_limit": {
+      "comment": "Battery temperature limit setting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop if battery temperature exceeds"
+          }
+        }
+      }
+    },
+    "settings.battery_floor.percent_format": {
+      "comment": "Battery percentage label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u%%"
+          }
+        }
+      }
+    },
+    "settings.temperature.celsius_format": {
+      "comment": "Celsius temperature label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u °C"
+          }
+        }
+      }
+    },
+    "notification.safety_stop.minute.title": {
+      "comment": "Safety-stop notification title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin will stop in 1 minute"
+          }
+        }
+      }
+    },
+    "notification.safety_stop.seconds.title": {
+      "comment": "Safety-stop notification title for a non-minute countdown",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin will stop in %u seconds"
+          }
+        }
+      }
+    },
+    "notification.safety_stopped.title": {
+      "comment": "Safety-stopped notification title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin stopped keeping your Mac awake"
+          }
+        }
+      }
+    },
+    "notification.safety.battery.body": {
+      "comment": "Battery safety notification body",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery is low. Plug in to keep going."
+          }
+        }
+      }
+    },
+    "notification.safety.heat.body": {
+      "comment": "Heat safety notification body",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac is hot. Let it cool down."
+          }
+        }
+      }
+    },
+    "notification.safety.battery_temp.body": {
+      "comment": "Battery-temperature safety notification body",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The battery is too hot. Let it cool down."
+          }
+        }
+      }
+    },
+    "notification.safety.generic.body": {
+      "comment": "Generic safety notification body",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A safety limit was reached."
+          }
+        }
+      }
+    },
+    "debug.facts.title": {
+      "comment": "Hidden debug fact simulator section",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug facts"
+          }
+        }
+      }
+    },
+    "debug.facts.low_battery": {
+      "comment": "Debug low-battery toggle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate low battery"
+          }
+        }
+      }
+    },
+    "debug.facts.battery_percent": {
+      "comment": "Debug battery percent control",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery percent"
+          }
+        }
+      }
+    },
+    "debug.facts.heat": {
+      "comment": "Debug heat toggle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate heat"
+          }
+        }
+      }
+    },
+    "debug.facts.heat_state": {
+      "comment": "Debug heat-state control",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heat state"
+          }
+        }
+      }
+    },
+    "debug.facts.temperature_reading": {
+      "comment": "Debug battery temperature source control",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery temperature reading"
+          }
+        }
+      }
+    },
+    "debug.facts.temperature.real": {
+      "comment": "Debug real temperature choice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real reading"
+          }
+        }
+      }
+    },
+    "debug.facts.temperature.missing": {
+      "comment": "Debug missing temperature choice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing"
+          }
+        }
+      }
+    },
+    "debug.facts.temperature.override": {
+      "comment": "Debug override temperature choice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override"
+          }
+        }
+      }
+    },
+    "debug.facts.temperature_celsius": {
+      "comment": "Debug battery temperature value",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery temperature"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

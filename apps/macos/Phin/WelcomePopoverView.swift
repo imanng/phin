@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WelcomePopoverView: View {
+    let startBlockerText: String?
     let startAction: () -> Void
 
     var body: some View {
@@ -17,11 +18,19 @@ struct WelcomePopoverView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if let startBlockerText {
+                Label(startBlockerText, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Button("menu.keep_awake.hour", action: startAction)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(PhinTheme.accent)
                 .frame(maxWidth: .infinity)
+                .disabled(startBlockerText != nil)
         }
         .padding(18)
         .frame(width: 380)
@@ -29,5 +38,5 @@ struct WelcomePopoverView: View {
 }
 
 #Preview {
-    WelcomePopoverView(startAction: {})
+    WelcomePopoverView(startBlockerText: nil, startAction: {})
 }

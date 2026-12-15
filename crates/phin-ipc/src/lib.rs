@@ -4,7 +4,9 @@ mod socket;
 pub use client::{ClientError, StatusSubscriber, request_status};
 pub use socket::PhinSocketServer;
 
-use phin_core::{PhinEngine, PowerSource, SessionLifecycleState, SessionOwner as CoreSessionOwner};
+use phin_core::{
+    PhinEngine, PowerSource, SessionLifecycleState, SessionOwner as CoreSessionOwner, ThermalState,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -14,6 +16,7 @@ pub struct StatusReport {
     pub lid_closed: bool,
     pub lid_blocker: Option<LidBlocker>,
     pub power: StatusPower,
+    pub thermal: String,
     pub sessions: Vec<StatusSession>,
     pub stopping: Option<StoppingReport>,
     pub last_stop: Option<LastStopReport>,
@@ -29,9 +32,12 @@ pub struct LidBlocker {
     pub detail: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StatusPower {
     pub source: String,
+    pub percent: Option<u8>,
+    pub battery_temp_c: Option<f64>,
+    pub low_power_mode: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,7 +90,22 @@ pub fn status_report(engine: &PhinEngine) -> StatusReport {
                 PowerSource::Battery => "battery",
             }
             .to_string(),
+            percent: snapshot.battery_percent,
+            battery_temp_c: snapshot
+                .battery_temperature_hundredths_celsius
+                .map(|hundredths| hundredths as f64 / 100.0),
+            low_power_mode: snapshot.low_power_mode.unwrap_or(false),
         },
+        thermal: snapshot
+            .thermal_state
+            .map(|state| match state {
+                ThermalState::Nominal => "nominal",
+                ThermalState::Fair => "fair",
+                ThermalState::Serious => "serious",
+                ThermalState::Critical => "critical",
+            })
+            .unwrap_or("unknown")
+            .to_string(),
         sessions: snapshot
             .sessions
             .into_iter()
@@ -144,7 +165,7 @@ pub fn format_human_report(report: &StatusReport, now_unix_ms: u64) -> String {
             lines.push(format!(
                 "Phin will stop in {}. {}",
                 human_countdown(stopping.in_s),
-                sentence(&stopping.detail)
+                human_warning_detail(stopping)
             ));
         } else if report
             .sessions
@@ -195,6 +216,15 @@ fn latest_effective_end(report: &StatusReport) -> Option<u64> {
         Some(cap_end) => latest_session_end.min(cap_end),
         None => latest_session_end,
     })
+}
+
+fn human_warning_detail(stopping: &StoppingReport) -> String {
+    match stopping.reason.as_str() {
+        "battery_floor" => "Battery is low. Plug in to keep going.".to_string(),
+        "heat" => "Your Mac is hot. Let it cool down to keep going.".to_string(),
+        "battery_temp" => "The battery is too hot. Let it cool down to keep going.".to_string(),
+        _ => sentence(&stopping.detail),
+    }
 }
 
 fn sentence(text: &str) -> String {

@@ -106,6 +106,111 @@ fn cap_warning_json_shape_and_human_output_match_goldens() {
 }
 
 #[test]
+fn battery_warning_json_shape_and_human_output_match_goldens() {
+    let mut engine = PhinEngine::new();
+    engine.power_facts_changed(PowerSource::Battery, Some(64), at(0, START_UNIX_MS));
+    engine.thermal_state_changed(phin_core::ThermalState::Nominal, at(0, START_UNIX_MS));
+    engine.low_power_mode_changed(true, at(0, START_UNIX_MS));
+    engine.battery_temperature_changed(Some(3_140), at(0, START_UNIX_MS));
+    let effects = engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    engine.power_facts_changed(
+        PowerSource::Battery,
+        Some(20),
+        at(10_000, START_UNIX_MS + 9_000),
+    );
+
+    let report = phin_ipc::status_report(&engine);
+    let stopping = report
+        .stopping
+        .as_ref()
+        .expect("expected a battery warning");
+
+    assert_eq!(stopping.in_s, 60);
+    assert_eq!(stopping.reason, "battery_floor");
+    assert_eq!(stopping.detail, "battery at 20%, your limit");
+    assert_eq!(report.power.source, "battery");
+    assert_eq!(report.power.percent, Some(20));
+    assert_eq!(report.power.battery_temp_c, Some(31.4));
+    assert!(report.power.low_power_mode);
+    assert_eq!(report.thermal, "nominal");
+    assert_eq!(
+        phin_ipc::format_human_report(&report, START_UNIX_MS + 9_000),
+        include_str!("golden/status_battery_warning.txt")
+    );
+}
+
+#[test]
+fn battery_stop_is_reported_as_last_stop_without_grace() {
+    let mut engine = PhinEngine::new();
+    engine.power_facts_changed(PowerSource::Battery, Some(64), at(0, START_UNIX_MS));
+    let effects = engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    engine.power_facts_changed(
+        PowerSource::Battery,
+        Some(20),
+        at(10_000, START_UNIX_MS + 9_000),
+    );
+    engine.tick(at(70_000, START_UNIX_MS + 69_000));
+
+    let report = phin_ipc::status_report(&engine);
+    let last_stop = report.last_stop.as_ref().expect("expected a battery stop");
+
+    assert!(!report.awake);
+    assert_eq!(report.grace_ends_at, None);
+    assert_eq!(last_stop.reason, "battery_floor");
+    assert_eq!(last_stop.detail, "battery at 20%, your limit");
+}
+
+#[test]
+fn heat_and_battery_temperature_warnings_use_their_reason_copy() {
+    let mut heat_engine = PhinEngine::new();
+    let effects = heat_engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    heat_engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    heat_engine.thermal_state_changed(
+        phin_core::ThermalState::Serious,
+        at(10_000, START_UNIX_MS + 9_000),
+    );
+    let heat_report = phin_ipc::status_report(&heat_engine);
+    let heat_output = phin_ipc::format_human_report(&heat_report, START_UNIX_MS + 9_000);
+    assert!(
+        heat_output.contains(
+            "Phin will stop in 1 minute. Your Mac is hot. Let it cool down to keep going."
+        ),
+        "unexpected heat output: {heat_output}"
+    );
+    assert_eq!(heat_report.thermal, "serious");
+
+    let mut temperature_engine = PhinEngine::new();
+    let effects = temperature_engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    temperature_engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    temperature_engine.battery_temperature_changed(Some(4_600), at(10_000, START_UNIX_MS + 9_000));
+    temperature_engine.tick(at(190_000, START_UNIX_MS + 189_000));
+    let temperature_report = phin_ipc::status_report(&temperature_engine);
+    let temperature_output =
+        phin_ipc::format_human_report(&temperature_report, START_UNIX_MS + 189_000);
+    assert!(
+        temperature_output.contains(
+            "Phin will stop in 1 minute. The battery is too hot. Let it cool down to keep going."
+        ),
+        "unexpected temperature output: {temperature_output}"
+    );
+    assert_eq!(temperature_report.power.battery_temp_c, Some(46.0));
+}
+
+#[test]
 fn idle_status_json_matches_golden() {
     let engine = PhinEngine::new();
 

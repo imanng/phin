@@ -4,6 +4,8 @@ pub type UnixMillis = u64;
 pub const DEFAULT_GENERAL_CAP_SECONDS: u64 = 12 * 60 * 60;
 pub const GRACE_SECONDS: u64 = 3 * 60;
 pub const CAP_WARNING_SECONDS: u64 = 60;
+pub const SAFETY_WARNING_SECONDS: u64 = 60;
+pub const SAFETY_CONDITION_SECONDS: u64 = 3 * 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EngineTime {
@@ -49,6 +51,14 @@ pub enum PowerSource {
     Battery,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ThermalState {
+    Nominal,
+    Fair,
+    Serious,
+    Critical,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EndAction {
     SleepAsUsual,
@@ -61,6 +71,9 @@ pub enum StopReason {
     Timer,
     UserStop,
     MaxTime,
+    BatteryFloor,
+    Heat,
+    BatteryTemp,
 }
 
 impl StopReason {
@@ -69,6 +82,9 @@ impl StopReason {
             Self::Timer => "timer",
             Self::UserStop => "user_stop",
             Self::MaxTime => "max_time",
+            Self::BatteryFloor => "battery_floor",
+            Self::Heat => "heat",
+            Self::BatteryTemp => "battery_temp",
         }
     }
 
@@ -77,6 +93,9 @@ impl StopReason {
             Self::Timer => "the session timer ended",
             Self::UserStop => "stopped from the Phin menu",
             Self::MaxTime => "the awake-time limit was reached",
+            Self::BatteryFloor => "the battery limit was reached",
+            Self::Heat => "the heat limit was reached",
+            Self::BatteryTemp => "the battery temperature limit was reached",
         }
     }
 }
@@ -101,6 +120,13 @@ pub enum EngineEffect {
     },
     LockScreen,
     SleepNow,
+    NotifySafetyStopComing {
+        reason: StopReason,
+        in_seconds: u64,
+    },
+    NotifySafetyStopped {
+        reason: StopReason,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,12 +161,22 @@ pub struct LastStopSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartBlockerSnapshot {
+    pub reason: StopReason,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EngineSnapshot {
     pub lifecycle: SessionLifecycleState,
     pub sessions: Vec<SessionSnapshot>,
     pub lid_guidance: LidGuidance,
     pub lid_closed: Option<bool>,
     pub power_source: PowerSource,
+    pub battery_percent: Option<u8>,
+    pub thermal_state: Option<ThermalState>,
+    pub battery_temperature_hundredths_celsius: Option<i32>,
+    pub low_power_mode: Option<bool>,
     pub end_action: EndAction,
     pub keep_screen_on: bool,
     pub awake_period_started_at_continuous_ms: Option<ContinuousMillis>,
@@ -150,6 +186,7 @@ pub struct EngineSnapshot {
     pub grace_ends_at_unix_ms: Option<UnixMillis>,
     pub stopping: Option<StoppingSnapshot>,
     pub last_stop: Option<LastStopSnapshot>,
+    pub start_blocker: Option<StartBlockerSnapshot>,
     pub last_error: Option<String>,
 }
 
@@ -180,6 +217,17 @@ pub struct PhinEngine {
     end_action: EndAction,
     keep_screen_on: bool,
     power_source: PowerSource,
+    battery_percent: Option<u8>,
+    thermal_state: Option<ThermalState>,
+    battery_temperature_hundredths_celsius: Option<i32>,
+    low_power_mode: Option<bool>,
+    lid_open_battery_floor_percent: u8,
+    lid_open_heat_limit: ThermalState,
+    battery_temperature_limit_hundredths_celsius: i32,
+    battery_floor_warning_started_at: Option<EngineTime>,
+    heat_warning_started_at: Option<EngineTime>,
+    battery_temperature_since: Option<EngineTime>,
+    battery_temperature_warning_started_at: Option<EngineTime>,
     lid_closed: Option<bool>,
 }
 
@@ -205,6 +253,17 @@ impl PhinEngine {
             end_action: EndAction::SleepAsUsual,
             keep_screen_on: true,
             power_source: PowerSource::Unknown,
+            battery_percent: None,
+            thermal_state: None,
+            battery_temperature_hundredths_celsius: None,
+            low_power_mode: None,
+            lid_open_battery_floor_percent: 20,
+            lid_open_heat_limit: ThermalState::Serious,
+            battery_temperature_limit_hundredths_celsius: 4_500,
+            battery_floor_warning_started_at: None,
+            heat_warning_started_at: None,
+            battery_temperature_since: None,
+            battery_temperature_warning_started_at: None,
             lid_closed: None,
         }
     }
@@ -237,6 +296,9 @@ impl PhinEngine {
         at: EngineTime,
     ) -> Vec<EngineEffect> {
         self.last_time = at;
+        if self.start_blocker().is_some() {
+            return Vec::new();
+        }
         self.grace_ends_at = None;
         if self.awake_period_started_at.is_none() {
             self.awake_period_started_at = Some(at);
@@ -326,20 +388,50 @@ impl PhinEngine {
             return Vec::new();
         }
 
-        if let Some(cap_end) = self.cap_end_at()
-            && at.continuous_ms >= cap_end.continuous_ms
-        {
+        let mut effects = self.update_safety_conditions(at);
+        let safety_due = self.due_safety_stop(at);
+        let cap_due = self
+            .cap_end_at()
+            .filter(|cap_end| at.continuous_ms >= cap_end.continuous_ms);
+        let safety_is_earliest = match (safety_due.as_ref(), cap_due) {
+            (Some((safety_deadline, _, _)), Some(cap_end)) => {
+                safety_deadline.continuous_ms <= cap_end.continuous_ms
+            }
+            (Some(_), None) => true,
+            _ => false,
+        };
+        if let (true, Some((_, reason, detail))) = (safety_is_earliest, safety_due) {
+            effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
+            self.sessions.clear();
+            self.grace_ends_at = None;
+            self.record_last_stop_with_detail(reason, detail, at);
+            let mut end_effects = self.end_without_grace();
+            let notification = EngineEffect::NotifySafetyStopped { reason };
+            let end_action_index = end_effects
+                .iter()
+                .position(|effect| {
+                    matches!(effect, EngineEffect::LockScreen | EngineEffect::SleepNow)
+                })
+                .unwrap_or(end_effects.len());
+            end_effects.insert(end_action_index, notification);
+            effects.extend(end_effects);
+            return effects;
+        }
+
+        if cap_due.is_some() {
+            effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
             self.sessions.clear();
             self.grace_ends_at = None;
             self.record_last_stop(StopReason::MaxTime, at);
-            return self.end_without_grace();
+            effects.extend(self.end_without_grace());
+            return effects;
         }
 
         if let Some(grace_end) = self.grace_ends_at {
             if at.continuous_ms >= grace_end.continuous_ms {
-                return self.release_awake_period();
+                effects.extend(self.release_awake_period());
             }
-            return Vec::new();
+            return effects;
         }
 
         let before = self.sessions.len();
@@ -349,12 +441,14 @@ impl PhinEngine {
                 .is_none_or(|end| at.continuous_ms < end.continuous_ms)
         });
         if self.sessions.len() == before {
-            return Vec::new();
+            return effects;
         }
         if self.sessions.is_empty() {
-            self.finish_last_session_natural_end(at)
+            effects.extend(self.finish_last_session_natural_end(at));
+            effects
         } else {
-            self.sync_display_assertion()
+            effects.extend(self.sync_display_assertion());
+            effects
         }
     }
 
@@ -441,8 +535,69 @@ impl PhinEngine {
         source: PowerSource,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
+        let battery_percent = self.battery_percent;
+        self.power_facts_changed(source, battery_percent, at)
+    }
+
+    pub fn power_facts_changed(
+        &mut self,
+        source: PowerSource,
+        battery_percent: Option<u8>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
         self.power_source = source;
+        self.battery_percent = battery_percent;
+        self.fact_update_effects(at)
+    }
+
+    pub fn thermal_state_changed(
+        &mut self,
+        state: ThermalState,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.thermal_state = Some(state);
+        self.fact_update_effects(at)
+    }
+
+    pub fn battery_temperature_changed(
+        &mut self,
+        hundredths_celsius: Option<i32>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.battery_temperature_hundredths_celsius = hundredths_celsius;
+        self.fact_update_effects(at)
+    }
+
+    pub fn low_power_mode_changed(&mut self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.low_power_mode = Some(enabled);
         self.tick(at)
+    }
+
+    pub fn set_lid_open_battery_floor_percent(
+        &mut self,
+        percent: u8,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_open_battery_floor_percent = percent;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_lid_open_heat_limit(
+        &mut self,
+        limit: ThermalState,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_open_heat_limit = limit;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_battery_temperature_limit_hundredths_celsius(
+        &mut self,
+        hundredths_celsius: i32,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.battery_temperature_limit_hundredths_celsius = hundredths_celsius;
+        self.fact_update_effects(at)
     }
 
     pub fn lid_state_changed(&mut self, closed: bool, at: EngineTime) -> Vec<EngineEffect> {
@@ -513,6 +668,10 @@ impl PhinEngine {
             lid_guidance: LidGuidance::KeepOpenNotSetUp,
             lid_closed: self.lid_closed,
             power_source: self.power_source,
+            battery_percent: self.battery_percent,
+            thermal_state: self.thermal_state,
+            battery_temperature_hundredths_celsius: self.battery_temperature_hundredths_celsius,
+            low_power_mode: self.low_power_mode,
             end_action: self.end_action,
             keep_screen_on: self.keep_screen_on,
             awake_period_started_at_continuous_ms: self
@@ -524,6 +683,7 @@ impl PhinEngine {
             grace_ends_at_unix_ms: self.grace_ends_at.map(|end| end.unix_ms),
             stopping,
             last_stop: self.last_stop.clone(),
+            start_blocker: self.start_blocker(),
             last_error: self.last_error.clone(),
         }
     }
@@ -584,6 +744,10 @@ impl PhinEngine {
         }
         self.awake_period_started_at = None;
         self.grace_ends_at = None;
+        self.battery_floor_warning_started_at = None;
+        self.heat_warning_started_at = None;
+        self.battery_temperature_since = None;
+        self.battery_temperature_warning_started_at = None;
         effects
     }
 
@@ -622,22 +786,258 @@ impl PhinEngine {
     }
 
     fn stopping_snapshot(&self) -> Option<StoppingSnapshot> {
-        if self.sessions.is_empty() || self.active_idle_assertion_id.is_none() {
+        if self.awake_period_started_at.is_none() || self.active_idle_assertion_id.is_none() {
             return None;
         }
-        let cap_end = self.cap_end_at()?;
-        if cap_end.continuous_ms <= self.last_time.continuous_ms {
+
+        let mut earliest: Option<(EngineTime, StopReason, String)> = None;
+        if let Some(started_at) = self.battery_floor_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            let detail = self.battery_floor_detail();
+            earliest = Some((deadline, StopReason::BatteryFloor, detail));
+        }
+        if let Some(started_at) = self.heat_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            let candidate = (deadline, StopReason::Heat, self.heat_detail());
+            if earliest
+                .as_ref()
+                .is_none_or(|(current, _, _)| deadline.continuous_ms < current.continuous_ms)
+            {
+                earliest = Some(candidate);
+            }
+        }
+        if let Some(started_at) = self.battery_temperature_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            let candidate = (
+                deadline,
+                StopReason::BatteryTemp,
+                self.battery_temperature_detail(),
+            );
+            if earliest
+                .as_ref()
+                .is_none_or(|(current, _, _)| deadline.continuous_ms < current.continuous_ms)
+            {
+                earliest = Some(candidate);
+            }
+        }
+        if let Some(cap_end) = self.cap_end_at() {
+            let candidate = (
+                cap_end,
+                StopReason::MaxTime,
+                "the awake-time limit is near".to_string(),
+            );
+            if earliest
+                .as_ref()
+                .is_none_or(|(deadline, _, _)| cap_end.continuous_ms < deadline.continuous_ms)
+            {
+                earliest = Some(candidate);
+            }
+        }
+
+        let (deadline, reason, detail) = earliest?;
+        if deadline.continuous_ms <= self.last_time.continuous_ms {
             return None;
         }
-        let remaining_ms = cap_end.continuous_ms - self.last_time.continuous_ms;
+        let remaining_ms = deadline.continuous_ms - self.last_time.continuous_ms;
         if remaining_ms > CAP_WARNING_SECONDS * 1_000 {
             return None;
         }
         Some(StoppingSnapshot {
             in_seconds: remaining_ms.div_ceil(1_000),
-            reason: StopReason::MaxTime,
-            detail: "the awake-time limit is near".to_string(),
+            reason,
+            detail,
         })
+    }
+
+    fn start_blocker(&self) -> Option<StartBlockerSnapshot> {
+        if self.battery_floor_active() {
+            return Some(StartBlockerSnapshot {
+                reason: StopReason::BatteryFloor,
+                detail: self.battery_floor_detail(),
+            });
+        }
+        if self.heat_active() {
+            return Some(StartBlockerSnapshot {
+                reason: StopReason::Heat,
+                detail: self.heat_detail(),
+            });
+        }
+        if self.battery_temperature_active() {
+            return Some(StartBlockerSnapshot {
+                reason: StopReason::BatteryTemp,
+                detail: self.battery_temperature_detail(),
+            });
+        }
+        None
+    }
+
+    fn fact_update_effects(&mut self, at: EngineTime) -> Vec<EngineEffect> {
+        let mut effects = self.update_safety_conditions(at);
+        effects.extend(self.tick(at));
+        if self.awake_period_started_at.is_none() {
+            effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
+        }
+        effects
+    }
+
+    fn update_safety_conditions(&mut self, at: EngineTime) -> Vec<EngineEffect> {
+        if self.awake_period_started_at.is_none() {
+            self.battery_floor_warning_started_at = None;
+            self.heat_warning_started_at = None;
+            self.battery_temperature_since = None;
+            self.battery_temperature_warning_started_at = None;
+            return Vec::new();
+        }
+
+        let mut effects = Vec::new();
+        if self.battery_floor_active() {
+            if self.battery_floor_warning_started_at.is_none() {
+                self.battery_floor_warning_started_at = Some(at);
+                if let Some(effect) = self.safety_stop_coming_effect(StopReason::BatteryFloor, at) {
+                    effects.push(effect);
+                }
+            }
+        } else {
+            self.battery_floor_warning_started_at = None;
+        }
+
+        if self.heat_active() {
+            if self.heat_warning_started_at.is_none() {
+                self.heat_warning_started_at = Some(at);
+                if let Some(effect) = self.safety_stop_coming_effect(StopReason::Heat, at) {
+                    effects.push(effect);
+                }
+            }
+        } else {
+            self.heat_warning_started_at = None;
+        }
+
+        if self.battery_temperature_active() {
+            if self.battery_temperature_since.is_none() {
+                self.battery_temperature_since = Some(at);
+            }
+            if let Some(since) = self.battery_temperature_since {
+                let qualified_at = since.after_seconds(SAFETY_CONDITION_SECONDS);
+                if at.continuous_ms >= qualified_at.continuous_ms
+                    && self.battery_temperature_warning_started_at.is_none()
+                {
+                    self.battery_temperature_warning_started_at = Some(qualified_at);
+                    if let Some(effect) =
+                        self.safety_stop_coming_effect(StopReason::BatteryTemp, qualified_at)
+                    {
+                        effects.push(effect);
+                    }
+                }
+            }
+        } else {
+            self.battery_temperature_since = None;
+            self.battery_temperature_warning_started_at = None;
+        }
+        effects
+    }
+
+    fn safety_stop_coming_effect(
+        &self,
+        reason: StopReason,
+        warning_started_at: EngineTime,
+    ) -> Option<EngineEffect> {
+        let safety_deadline = warning_started_at.after_seconds(SAFETY_WARNING_SECONDS);
+        if self
+            .cap_end_at()
+            .is_some_and(|cap_end| cap_end.continuous_ms < safety_deadline.continuous_ms)
+        {
+            return None;
+        }
+        Some(EngineEffect::NotifySafetyStopComing {
+            reason,
+            in_seconds: SAFETY_WARNING_SECONDS,
+        })
+    }
+
+    fn due_safety_stop(&self, at: EngineTime) -> Option<(EngineTime, StopReason, String)> {
+        let mut due: Option<(EngineTime, StopReason, String)> = None;
+        if let Some(started_at) = self.battery_floor_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            if at.continuous_ms >= deadline.continuous_ms && self.battery_floor_active() {
+                due = Some((
+                    deadline,
+                    StopReason::BatteryFloor,
+                    self.battery_floor_detail(),
+                ));
+            }
+        }
+        if let Some(started_at) = self.heat_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            if at.continuous_ms >= deadline.continuous_ms && self.heat_active() {
+                let candidate = (deadline, StopReason::Heat, self.heat_detail());
+                if due
+                    .as_ref()
+                    .is_none_or(|(current, _, _)| deadline.continuous_ms < current.continuous_ms)
+                {
+                    due = Some(candidate);
+                }
+            }
+        }
+        if let Some(started_at) = self.battery_temperature_warning_started_at {
+            let deadline = started_at.after_seconds(SAFETY_WARNING_SECONDS);
+            if at.continuous_ms >= deadline.continuous_ms && self.battery_temperature_active() {
+                let candidate = (
+                    deadline,
+                    StopReason::BatteryTemp,
+                    self.battery_temperature_detail(),
+                );
+                if due
+                    .as_ref()
+                    .is_none_or(|(current, _, _)| deadline.continuous_ms < current.continuous_ms)
+                {
+                    due = Some(candidate);
+                }
+            }
+        }
+        due
+    }
+
+    fn battery_floor_active(&self) -> bool {
+        self.power_source == PowerSource::Battery
+            && self
+                .battery_percent
+                .is_some_and(|percent| percent <= self.lid_open_battery_floor_percent)
+    }
+
+    fn battery_temperature_active(&self) -> bool {
+        self.battery_temperature_hundredths_celsius
+            .is_some_and(|temperature| {
+                temperature > self.battery_temperature_limit_hundredths_celsius
+            })
+    }
+
+    fn battery_temperature_detail(&self) -> String {
+        format!(
+            "battery temperature above {} °C for 3 minutes",
+            self.battery_temperature_limit_hundredths_celsius as f64 / 100.0
+        )
+    }
+
+    fn heat_active(&self) -> bool {
+        self.thermal_state
+            .is_some_and(|state| state >= self.lid_open_heat_limit)
+    }
+
+    fn heat_detail(&self) -> String {
+        let word = match self.lid_open_heat_limit {
+            ThermalState::Nominal => "cool",
+            ThermalState::Fair => "warm",
+            ThermalState::Serious => "hot",
+            ThermalState::Critical => "very hot",
+        };
+        format!("{word} for 1 minute")
+    }
+
+    fn battery_floor_detail(&self) -> String {
+        format!(
+            "battery at {}%, your limit",
+            self.lid_open_battery_floor_percent
+        )
     }
 
     fn cap_end_at(&self) -> Option<EngineTime> {
@@ -662,10 +1062,14 @@ impl PhinEngine {
     }
 
     fn record_last_stop(&mut self, reason: StopReason, at: EngineTime) {
+        self.record_last_stop_with_detail(reason, reason.detail().to_string(), at);
+    }
+
+    fn record_last_stop_with_detail(&mut self, reason: StopReason, detail: String, at: EngineTime) {
         self.last_stop = Some(LastStopSnapshot {
             at_unix_ms: at.unix_ms,
             reason,
-            detail: reason.detail().to_string(),
+            detail,
         });
     }
 
@@ -1300,5 +1704,508 @@ mod tests {
         assert!(effects.is_empty());
         assert_eq!(engine.snapshot().sessions.len(), 1);
         assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+    }
+
+    #[test]
+    fn low_battery_warns_then_stops_without_grace() {
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        let warning_effects = engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(10_000, 1_796_516_650_000),
+        );
+
+        assert!(matches!(
+            warning_effects.first(),
+            Some(EngineEffect::NotifySafetyStopComing {
+                reason: StopReason::BatteryFloor,
+                in_seconds: 60,
+            })
+        ));
+        let stopping = engine
+            .snapshot()
+            .stopping
+            .expect("expected a battery warning");
+        assert_eq!(stopping.reason, StopReason::BatteryFloor);
+        assert_eq!(stopping.in_seconds, 60);
+        assert_eq!(stopping.detail, "battery at 20%, your limit");
+
+        engine.tick(at(69_999, 1_796_516_709_999));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Warning);
+        assert_eq!(
+            engine.snapshot().stopping.map(|stop| stop.in_seconds),
+            Some(1)
+        );
+
+        let stop_effects = engine.tick(at(70_000, 1_796_516_710_000));
+
+        assert!(stop_effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }
+        )));
+        assert!(matches!(
+            stop_effects.last(),
+            Some(EngineEffect::NotifySafetyStopped {
+                reason: StopReason::BatteryFloor,
+            })
+        ));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+        assert_eq!(engine.snapshot().grace_ends_at_continuous_ms, None);
+        let last_stop = engine.snapshot().last_stop.expect("expected a last stop");
+        assert_eq!(last_stop.reason, StopReason::BatteryFloor);
+        assert_eq!(last_stop.detail, "battery at 20%, your limit");
+    }
+
+    #[test]
+    fn a_cap_stop_suppresses_a_safety_warning_that_arrives_at_the_same_time() {
+        let mut engine = PhinEngine::new();
+        engine.set_general_cap(Some(60), at(0, 1_796_516_640_000));
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        let stop_effects = engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(61_000, 1_796_516_701_000),
+        );
+
+        assert!(
+            !stop_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::NotifySafetyStopComing { .. })),
+            "unexpected warning effects: {stop_effects:?}"
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::MaxTime)
+        );
+    }
+
+    #[test]
+    fn a_closer_cap_suppresses_a_new_safety_warning_notification() {
+        let mut engine = PhinEngine::new();
+        engine.set_general_cap(Some(90), at(0, 1_796_516_640_000));
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        let warning_effects = engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(40_000, 1_796_516_680_000),
+        );
+
+        assert!(
+            !warning_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::NotifySafetyStopComing { .. })),
+            "the closer cap should suppress the later safety notification: {warning_effects:?}"
+        );
+        assert_eq!(
+            engine.snapshot().stopping.map(|stopping| stopping.reason),
+            Some(StopReason::MaxTime)
+        );
+    }
+
+    #[test]
+    fn a_safety_stop_notification_is_issued_before_the_end_action() {
+        let mut engine = PhinEngine::new();
+        engine.set_end_action(EndAction::SleepNow);
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(10_000, 1_796_516_650_000),
+        );
+
+        let stop_effects = engine.tick(at(70_000, 1_796_516_710_000));
+
+        let notification_index = stop_effects
+            .iter()
+            .position(|effect| {
+                matches!(
+                    effect,
+                    EngineEffect::NotifySafetyStopped {
+                        reason: StopReason::BatteryFloor,
+                    }
+                )
+            })
+            .expect("expected a safety-stop notification");
+        let sleep_index = stop_effects
+            .iter()
+            .position(|effect| matches!(effect, EngineEffect::SleepNow))
+            .expect("expected the sleep-now end action");
+        assert!(notification_index < sleep_index);
+    }
+
+    #[test]
+    fn a_low_battery_warning_ends_when_power_or_charge_recovers() {
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(10_000, 1_796_516_650_000),
+        );
+        assert_eq!(
+            engine.snapshot().stopping.map(|stop| stop.reason),
+            Some(StopReason::BatteryFloor)
+        );
+
+        engine.power_facts_changed(
+            PowerSource::PowerAdapter,
+            Some(20),
+            at(20_000, 1_796_516_660_000),
+        );
+
+        assert_eq!(engine.snapshot().stopping, None);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(30_000, 1_796_516_670_000),
+        );
+        assert_eq!(
+            engine.snapshot().stopping.map(|stop| stop.in_seconds),
+            Some(60)
+        );
+
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(21),
+            at(40_000, 1_796_516_680_000),
+        );
+
+        assert_eq!(engine.snapshot().stopping, None);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.tick(at(91_000, 1_796_516_731_000));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+    }
+
+    #[test]
+    fn starting_is_refused_with_the_reason_when_the_battery_floor_already_applies() {
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(20), at(0, 1_796_516_640_000));
+
+        let effects = engine.start_user_session(Some(3_600), at(1_000, 1_796_516_641_000));
+
+        assert!(effects.is_empty());
+        assert!(engine.snapshot().sessions.is_empty());
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+        let blocker = engine
+            .snapshot()
+            .start_blocker
+            .expect("expected a start blocker");
+        assert_eq!(blocker.reason, StopReason::BatteryFloor);
+        assert_eq!(blocker.detail, "battery at 20%, your limit");
+    }
+
+    #[test]
+    fn heat_warns_right_away_without_the_helper_then_stops_if_it_persists() {
+        let mut engine = PhinEngine::new();
+        engine.thermal_state_changed(ThermalState::Nominal, at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        let warning_effects =
+            engine.thermal_state_changed(ThermalState::Serious, at(10_000, 1_796_516_650_000));
+
+        assert!(matches!(
+            warning_effects.first(),
+            Some(EngineEffect::NotifySafetyStopComing {
+                reason: StopReason::Heat,
+                in_seconds: 60,
+            })
+        ));
+        let stopping = engine.snapshot().stopping.expect("expected a heat warning");
+        assert_eq!(stopping.reason, StopReason::Heat);
+        assert_eq!(stopping.in_seconds, 60);
+        assert_eq!(stopping.detail, "hot for 1 minute");
+
+        engine.tick(at(69_999, 1_796_516_709_999));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Warning);
+
+        let stop_effects = engine.tick(at(70_000, 1_796_516_710_000));
+
+        assert!(stop_effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }
+        )));
+        assert!(matches!(
+            stop_effects.last(),
+            Some(EngineEffect::NotifySafetyStopped {
+                reason: StopReason::Heat,
+            })
+        ));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+        let last_stop = engine.snapshot().last_stop.expect("expected a heat stop");
+        assert_eq!(last_stop.reason, StopReason::Heat);
+        assert_eq!(last_stop.detail, "hot for 1 minute");
+    }
+
+    #[test]
+    fn a_heat_warning_ends_if_the_mac_cools_before_the_stop() {
+        let mut engine = PhinEngine::new();
+        engine.thermal_state_changed(ThermalState::Nominal, at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        engine.thermal_state_changed(ThermalState::Serious, at(10_000, 1_796_516_650_000));
+        assert_eq!(
+            engine.snapshot().stopping.map(|stop| stop.reason),
+            Some(StopReason::Heat)
+        );
+
+        engine.thermal_state_changed(ThermalState::Fair, at(20_000, 1_796_516_660_000));
+
+        assert_eq!(engine.snapshot().stopping, None);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.tick(at(70_000, 1_796_516_710_000));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+    }
+
+    #[test]
+    fn battery_temperature_must_exceed_the_limit_for_three_minutes_then_warns_and_stops() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        engine.battery_temperature_changed(Some(4_500), at(10_000, 1_796_516_650_000));
+        engine.tick(at(200_000, 1_796_516_840_000));
+        assert_eq!(engine.snapshot().stopping, None);
+
+        engine.battery_temperature_changed(Some(4_600), at(210_000, 1_796_516_850_000));
+        engine.tick(at(389_999, 1_796_517_029_999));
+        assert_eq!(engine.snapshot().stopping, None);
+
+        let warning_effects = engine.tick(at(390_000, 1_796_517_030_000));
+
+        assert!(matches!(
+            warning_effects.first(),
+            Some(EngineEffect::NotifySafetyStopComing {
+                reason: StopReason::BatteryTemp,
+                in_seconds: 60,
+            })
+        ));
+        let stopping = engine
+            .snapshot()
+            .stopping
+            .expect("expected a battery-temperature warning");
+        assert_eq!(stopping.reason, StopReason::BatteryTemp);
+        assert_eq!(stopping.in_seconds, 60);
+        assert_eq!(
+            stopping.detail,
+            "battery temperature above 45 °C for 3 minutes"
+        );
+
+        let stop_effects = engine.tick(at(450_000, 1_796_517_090_000));
+
+        assert!(stop_effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }
+        )));
+        assert!(matches!(
+            stop_effects.last(),
+            Some(EngineEffect::NotifySafetyStopped {
+                reason: StopReason::BatteryTemp,
+            })
+        ));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+        let last_stop = engine
+            .snapshot()
+            .last_stop
+            .expect("expected a battery-temperature stop");
+        assert_eq!(last_stop.reason, StopReason::BatteryTemp);
+        assert_eq!(
+            last_stop.detail,
+            "battery temperature above 45 °C for 3 minutes"
+        );
+    }
+
+    #[test]
+    fn a_missing_battery_temperature_reading_never_blocks_and_clears_its_warning() {
+        let mut engine = PhinEngine::new();
+        engine.battery_temperature_changed(None, at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        assert!(
+            matches!(
+                effects.first(),
+                Some(EngineEffect::CreateIdleSleepAssertion { .. })
+            ),
+            "a missing optional reading must not refuse the session"
+        );
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+
+        engine.battery_temperature_changed(Some(4_600), at(10_000, 1_796_516_650_000));
+        engine.battery_temperature_changed(None, at(100_000, 1_796_516_740_000));
+        engine.tick(at(190_000, 1_796_516_830_000));
+        assert_eq!(engine.snapshot().stopping, None);
+
+        engine.battery_temperature_changed(Some(4_600), at(200_000, 1_796_516_840_000));
+        engine.tick(at(380_000, 1_796_517_020_000));
+        assert_eq!(
+            engine.snapshot().stopping.map(|stop| stop.reason),
+            Some(StopReason::BatteryTemp)
+        );
+
+        engine.battery_temperature_changed(None, at(390_000, 1_796_517_030_000));
+
+        assert_eq!(engine.snapshot().stopping, None);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.tick(at(450_000, 1_796_517_090_000));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+    }
+
+    #[test]
+    fn the_earliest_due_cap_or_safety_deadline_wins_after_a_missed_tick() {
+        let mut engine = PhinEngine::new();
+        engine.set_general_cap(Some(150), at(0, 1_796_516_640_000));
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, at(1_100, 1_796_516_641_100));
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(100_000, 1_796_516_740_000),
+        );
+
+        engine.tick(at(170_000, 1_796_516_810_000));
+
+        let last_stop = engine.snapshot().last_stop.expect("expected a stop");
+        assert_eq!(last_stop.reason, StopReason::MaxTime);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+    }
+
+    #[test]
+    fn safety_limits_are_configurable_and_low_power_mode_is_part_of_the_snapshot() {
+        let mut engine = PhinEngine::new();
+        engine.low_power_mode_changed(true, at(0, 1_796_516_640_000));
+        assert_eq!(engine.snapshot().low_power_mode, Some(true));
+
+        engine.set_lid_open_battery_floor_percent(30, at(0, 1_796_516_640_000));
+        engine.power_facts_changed(PowerSource::Battery, Some(25), at(0, 1_796_516_640_000));
+        assert_eq!(
+            engine
+                .snapshot()
+                .start_blocker
+                .map(|blocker| blocker.detail),
+            Some("battery at 30%, your limit".to_string())
+        );
+
+        let mut heat_engine = PhinEngine::new();
+        heat_engine.set_lid_open_heat_limit(ThermalState::Fair, at(0, 1_796_516_640_000));
+        heat_engine.thermal_state_changed(ThermalState::Fair, at(0, 1_796_516_640_000));
+        assert_eq!(
+            heat_engine
+                .snapshot()
+                .start_blocker
+                .map(|blocker| blocker.detail),
+            Some("warm for 1 minute".to_string())
+        );
+
+        let mut temperature_engine = PhinEngine::new();
+        temperature_engine
+            .set_battery_temperature_limit_hundredths_celsius(4_000, at(0, 1_796_516_640_000));
+        temperature_engine.battery_temperature_changed(Some(4_100), at(0, 1_796_516_640_000));
+        assert_eq!(
+            temperature_engine
+                .snapshot()
+                .start_blocker
+                .map(|blocker| blocker.detail),
+            Some("battery temperature above 40 °C for 3 minutes".to_string())
+        );
+    }
+
+    #[test]
+    fn starting_is_refused_when_heat_or_battery_temperature_already_applies() {
+        let mut heat_engine = PhinEngine::new();
+        heat_engine.thermal_state_changed(ThermalState::Serious, at(0, 1_796_516_640_000));
+        let heat_effects = heat_engine.start_user_session(Some(60), at(1_000, 1_796_516_641_000));
+        assert!(heat_effects.is_empty());
+        assert!(heat_engine.snapshot().sessions.is_empty());
+        assert_eq!(
+            heat_engine
+                .snapshot()
+                .start_blocker
+                .map(|blocker| blocker.reason),
+            Some(StopReason::Heat)
+        );
+
+        let mut temperature_engine = PhinEngine::new();
+        temperature_engine.battery_temperature_changed(Some(4_600), at(0, 1_796_516_640_000));
+        let temperature_effects =
+            temperature_engine.start_user_session(Some(60), at(1_000, 1_796_516_641_000));
+        assert!(temperature_effects.is_empty());
+        assert!(temperature_engine.snapshot().sessions.is_empty());
+        assert_eq!(
+            temperature_engine
+                .snapshot()
+                .start_blocker
+                .map(|blocker| blocker.reason),
+            Some(StopReason::BatteryTemp)
+        );
+    }
+
+    #[test]
+    fn a_stale_assertion_result_after_a_safety_stop_is_released() {
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        let EngineEffect::CreateIdleSleepAssertion {
+            effect_id: idle_effect_id,
+            ..
+        } = effects[0]
+        else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.power_facts_changed(
+            PowerSource::Battery,
+            Some(20),
+            at(10_000, 1_796_516_650_000),
+        );
+        engine.tick(at(70_000, 1_796_516_710_000));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+
+        let result =
+            engine.idle_assertion_applied(idle_effect_id, 42, at(71_000, 1_796_516_711_000));
+
+        assert!(matches!(
+            result.first(),
+            Some(EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            })
+        ));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
     }
 }

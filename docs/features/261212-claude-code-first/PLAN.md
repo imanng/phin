@@ -195,18 +195,18 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 08.
 
-- [ ] Fact sources deliver power source, battery level, thermal state, and Low Power Mode as events. When macOS reports battery temperature, it is sampled every 60 seconds, and only during a session.
-- [ ] Each of these limits warns 60 seconds ahead and then stops:
+- [x] Fact sources deliver power source, battery level, thermal state, and Low Power Mode as events. When macOS reports battery temperature, it is sampled every 60 seconds, and only during a session.
+- [x] Each of these limits warns 60 seconds ahead and then stops:
   - battery floor (20%);
   - heat (Hot, held for three minutes);
   - battery temperature (45 °C, held for three minutes).
 
   Without the helper, a heat warning starts right away.
-- [ ] A warning ends if its condition clears in time. Once notifications are allowed, a notification announces a coming safety stop and the stop itself.
-- [ ] After a stop, the idle menu shows its reason, and so does `last_stop` in `phin status --json`. A coming stop shows as `stopping`.
-- [ ] Starting is refused, with the reason, when a limit already applies.
-- [ ] Engine tests cover each limit, warning recovery, a missed reading, and a stale effect result that arrives after a stop.
-- [ ] A hidden panel in debug builds can simulate low battery, heat, and a missing reading on real hardware. Release builds don't include it.
+- [x] A warning ends if its condition clears in time. Once notifications are allowed, a notification announces a coming safety stop and the stop itself.
+- [x] After a stop, the idle menu shows its reason, and so does `last_stop` in `phin status --json`. A coming stop shows as `stopping`.
+- [x] Starting is refused, with the reason, when a limit already applies.
+- [x] Engine tests cover each limit, warning recovery, a missed reading, and a stale effect result that arrives after a stop.
+- [x] A hidden panel in debug builds can simulate low battery, heat, and a missing reading on real hardware. Release builds don't include it.
 
 ### 10 · Real sleep, pause, log, and recovery
 

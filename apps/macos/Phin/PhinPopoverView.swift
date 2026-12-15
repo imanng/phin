@@ -13,7 +13,7 @@ struct PhinPopoverView: View {
                 if hasStartedFirstSession {
                     MenuOffPopoverView(model: model)
                 } else {
-                    WelcomePopoverView {
+                    WelcomePopoverView(startBlockerText: model.startBlockerText) {
                         hasStartedFirstSession = true
                         model.startDefaultSession()
                     }
@@ -87,8 +87,30 @@ private struct MenuOffPopoverView: View {
                 .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
             }
 
+            if let stoppedText = model.stoppedSafetyText {
+                Label(stoppedText, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let startBlockerText = model.startBlockerText {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text(startBlockerText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            }
+
             DurationStartRow(
                 selectedDuration: selectedDuration,
+                isEnabled: model.snapshot.startBlocker == nil,
                 selectDuration: { durationChoice = $0.rawValue },
                 start: { model.startSession(selectedDuration) }
             )
@@ -108,6 +130,7 @@ private struct MenuOffPopoverView: View {
 
 private struct DurationStartRow: View {
     let selectedDuration: PhinDurationChoice
+    let isEnabled: Bool
     let selectDuration: (PhinDurationChoice) -> Void
     let start: () -> Void
 
@@ -121,6 +144,7 @@ private struct DurationStartRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(!isEnabled)
 
             Rectangle()
                 .fill(.white.opacity(0.35))
@@ -151,7 +175,7 @@ private struct DurationStartRow: View {
             .tint(.white)
             .accessibilityLabel(Text("menu.duration.choose"))
         }
-        .background(PhinTheme.accent, in: RoundedRectangle(cornerRadius: 13))
+        .background(PhinTheme.accent.opacity(isEnabled ? 1 : 0.45), in: RoundedRectangle(cornerRadius: 13))
     }
 
     private var startTitleKey: LocalizedStringKey {

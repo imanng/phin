@@ -104,6 +104,36 @@ impl From<phin_core::PowerSource> for PowerSource {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ThermalState {
+    Nominal,
+    Fair,
+    Serious,
+    Critical,
+}
+
+impl From<ThermalState> for phin_core::ThermalState {
+    fn from(value: ThermalState) -> Self {
+        match value {
+            ThermalState::Nominal => Self::Nominal,
+            ThermalState::Fair => Self::Fair,
+            ThermalState::Serious => Self::Serious,
+            ThermalState::Critical => Self::Critical,
+        }
+    }
+}
+
+impl From<phin_core::ThermalState> for ThermalState {
+    fn from(value: phin_core::ThermalState) -> Self {
+        match value {
+            phin_core::ThermalState::Nominal => Self::Nominal,
+            phin_core::ThermalState::Fair => Self::Fair,
+            phin_core::ThermalState::Serious => Self::Serious,
+            phin_core::ThermalState::Critical => Self::Critical,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum EndAction {
     SleepAsUsual,
     LockScreen,
@@ -135,6 +165,9 @@ pub enum StopReason {
     Timer,
     UserStop,
     MaxTime,
+    BatteryFloor,
+    Heat,
+    BatteryTemp,
 }
 
 impl From<phin_core::StopReason> for StopReason {
@@ -143,6 +176,9 @@ impl From<phin_core::StopReason> for StopReason {
             phin_core::StopReason::Timer => Self::Timer,
             phin_core::StopReason::UserStop => Self::UserStop,
             phin_core::StopReason::MaxTime => Self::MaxTime,
+            phin_core::StopReason::BatteryFloor => Self::BatteryFloor,
+            phin_core::StopReason::Heat => Self::Heat,
+            phin_core::StopReason::BatteryTemp => Self::BatteryTemp,
         }
     }
 }
@@ -167,6 +203,13 @@ pub enum EngineEffect {
     },
     LockScreen,
     SleepNow,
+    NotifySafetyStopComing {
+        reason: StopReason,
+        in_seconds: u64,
+    },
+    NotifySafetyStopped {
+        reason: StopReason,
+    },
 }
 
 impl From<phin_core::EngineEffect> for EngineEffect {
@@ -202,6 +245,15 @@ impl From<phin_core::EngineEffect> for EngineEffect {
             },
             phin_core::EngineEffect::LockScreen => Self::LockScreen,
             phin_core::EngineEffect::SleepNow => Self::SleepNow,
+            phin_core::EngineEffect::NotifySafetyStopComing { reason, in_seconds } => {
+                Self::NotifySafetyStopComing {
+                    reason: reason.into(),
+                    in_seconds,
+                }
+            }
+            phin_core::EngineEffect::NotifySafetyStopped { reason } => Self::NotifySafetyStopped {
+                reason: reason.into(),
+            },
         }
     }
 }
@@ -281,12 +333,31 @@ impl From<phin_core::LastStopSnapshot> for LastStopSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct StartBlockerSnapshot {
+    pub reason: StopReason,
+    pub detail: String,
+}
+
+impl From<phin_core::StartBlockerSnapshot> for StartBlockerSnapshot {
+    fn from(value: phin_core::StartBlockerSnapshot) -> Self {
+        Self {
+            reason: value.reason.into(),
+            detail: value.detail,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct EngineSnapshot {
     pub lifecycle: SessionLifecycleState,
     pub sessions: Vec<SessionSnapshot>,
     pub lid_guidance: LidGuidance,
     pub lid_closed: Option<bool>,
     pub power_source: PowerSource,
+    pub battery_percent: Option<u8>,
+    pub thermal_state: Option<ThermalState>,
+    pub battery_temperature_hundredths_celsius: Option<i32>,
+    pub low_power_mode: Option<bool>,
     pub end_action: EndAction,
     pub keep_screen_on: bool,
     pub awake_period_started_at_continuous_ms: Option<u64>,
@@ -296,6 +367,7 @@ pub struct EngineSnapshot {
     pub grace_ends_at_unix_ms: Option<u64>,
     pub stopping: Option<StoppingSnapshot>,
     pub last_stop: Option<LastStopSnapshot>,
+    pub start_blocker: Option<StartBlockerSnapshot>,
     pub last_error: Option<String>,
 }
 
@@ -307,6 +379,10 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             lid_guidance: value.lid_guidance.into(),
             lid_closed: value.lid_closed,
             power_source: value.power_source.into(),
+            battery_percent: value.battery_percent,
+            thermal_state: value.thermal_state.map(Into::into),
+            battery_temperature_hundredths_celsius: value.battery_temperature_hundredths_celsius,
+            low_power_mode: value.low_power_mode,
             end_action: value.end_action.into(),
             keep_screen_on: value.keep_screen_on,
             awake_period_started_at_continuous_ms: value.awake_period_started_at_continuous_ms,
@@ -316,6 +392,7 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             grace_ends_at_unix_ms: value.grace_ends_at_unix_ms,
             stopping: value.stopping.map(Into::into),
             last_stop: value.last_stop.map(Into::into),
+            start_blocker: value.start_blocker.map(Into::into),
             last_error: value.last_error,
         }
     }
@@ -464,6 +541,83 @@ impl PhinEngineBridge {
     pub fn power_source_changed(&self, source: PowerSource, at: EngineTime) -> Vec<EngineEffect> {
         self.engine()
             .power_source_changed(source.into(), at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn power_facts_changed(
+        &self,
+        source: PowerSource,
+        battery_percent: Option<u8>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .power_facts_changed(source.into(), battery_percent, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn thermal_state_changed(&self, state: ThermalState, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .thermal_state_changed(state.into(), at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn battery_temperature_changed(
+        &self,
+        hundredths_celsius: Option<i32>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .battery_temperature_changed(hundredths_celsius, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn low_power_mode_changed(&self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.engine()
+            .low_power_mode_changed(enabled, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn set_lid_open_battery_floor_percent(
+        &self,
+        percent: u8,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .set_lid_open_battery_floor_percent(percent, at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn set_lid_open_heat_limit(
+        &self,
+        limit: ThermalState,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .set_lid_open_heat_limit(limit.into(), at.into())
+            .into_iter()
+            .map(Into::into)
+            .collect()
+    }
+
+    pub fn set_battery_temperature_limit_hundredths_celsius(
+        &self,
+        hundredths_celsius: i32,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.engine()
+            .set_battery_temperature_limit_hundredths_celsius(hundredths_celsius, at.into())
             .into_iter()
             .map(Into::into)
             .collect()

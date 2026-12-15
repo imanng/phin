@@ -1,0 +1,227 @@
+# Slice 09 evidence: lid-open safety limits and warnings
+
+Recorded: 2026-12-15T04:28:24Z
+
+Hardware/OS:
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+  Power during the safety runtime checks: Battery Power, mostly about 31-40% and later 15-18% while discharging
+  Power during final verification and the power-event observation: AC Power, charging from about 31% to 55%
+  Low Power Mode: off (`pmset -g` showed `lowpowermode 0`)
+
+## Required verification commands
+
+The rustup cargo shim at `$HOME/.cargo/bin/cargo` was on PATH for the cargo commands.
+
+$ cargo fmt --all -- --check
+pass (no output)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+$ cargo test --locked --workspace
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+  test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+  test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo build --locked --workspace
+pass
+$ scripts/generate-xcode-project.sh
+pass: regenerated the UniFFI bindings and Xcode project
+$ scripts/build-macos.sh
+  ** BUILD SUCCEEDED **
+  Built Phin (Debug). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug
+$ CONFIGURATION=Release scripts/build-macos.sh
+  ** BUILD SUCCEEDED **
+  Built Phin (Release). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Release
+
+The only Xcode diagnostic was the existing informational AppIntents metadata warning: no AppIntents.framework dependency is present.
+
+## Engine coverage
+
+The 36 phin-core fake-clock tests pass. Slice-09 cases include:
+  low_battery_warns_then_stops_without_grace
+  a_low_battery_warning_ends_when_power_or_charge_recovers
+  starting_is_refused_with_the_reason_when_the_battery_floor_already_applies
+  heat_warns_right_away_without_the_helper_then_stops_if_it_persists
+  a_heat_warning_ends_if_the_mac_cools_before_the_stop
+  starting_is_refused_when_heat_or_battery_temperature_already_applies
+  battery_temperature_must_exceed_the_limit_for_three_minutes_then_warns_and_stops
+  a_missing_battery_temperature_reading_never_blocks_and_clears_its_warning
+  safety_limits_are_configurable_and_low_power_mode_is_part_of_the_snapshot
+  the_earliest_due_cap_or_safety_deadline_wins_after_a_missed_tick
+  a_cap_stop_suppresses_a_safety_warning_that_arrives_at_the_same_time
+  a_closer_cap_suppresses_a_new_safety_warning_notification
+  a_safety_stop_notification_is_issued_before_the_end_action
+  a_stale_assertion_result_after_a_safety_stop_is_released
+
+Important behavior covered there:
+  - the battery floor applies only on battery at or below the configured percent;
+  - without the helper, heat warns immediately at the configured threshold and stops after 60 seconds only if it persists;
+  - battery temperature must remain above its threshold for three minutes before its 60-second warning;
+  - a missing battery-temperature reading does not trigger and clears that path;
+  - safety and cap stops skip grace but still run the configured end action;
+  - the stopped notification effect is emitted before a lock/sleep end action;
+  - a cap stop in the same tick, or an already-closer cap deadline, suppresses a newly-created, spurious safety warning notification;
+  - starts are refused with structured battery-floor, heat, or battery-temperature blocker reasons.
+
+## IPC and CLI status coverage
+
+The 13 status-golden tests pass. New or updated cases cover:
+  - power source, battery percent, battery temperature in Celsius, Low Power Mode, and thermal state in JSON;
+  - `stopping` for battery floor, heat, battery temperature, and max time;
+  - `last_stop` after a battery-floor stop with no grace;
+  - the specified human recovery copy:
+    "Battery is low. Plug in to keep going."
+    "Your Mac is hot. Let it cool down to keep going."
+    "The battery is too hot. Let it cool down to keep going."
+    "The awake-time limit is near."
+
+A final idle status from the Debug app on AC power was:
+  {"awake":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":40,"battery_temp_c":null,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":null}
+
+## Hardware fact sources and events
+
+Implemented sources:
+  - lid state: `AppleClamshellState` in IOPMrootDomain;
+  - power source and battery percent: IOPS power-source snapshot;
+  - power changes: `IOPSNotificationCreateRunLoopSource` on the main run loop;
+  - thermal state: `ProcessInfo.thermalState` plus thermal-state change notification;
+  - Low Power Mode: `ProcessInfo.isLowPowerModeEnabled` plus power-state change notification;
+  - battery temperature: `AppleSmartBatteryPack` → `BatteryData` → `Temperature`/`VirtualTemperature`, with an `AppleSmartBattery` fallback.
+
+Power-event observation with one continuously running final Debug app and no session:
+  t=30:  power.source="power", percent=49
+  t=60:  percent=50
+  t=105: percent=51
+  t=180: percent=52
+  t=225: percent=53
+  t=270: percent=54
+  t=300: percent=54
+The app does not republish ordinary power facts from its half-second timer, so these same-process percentage changes came through the IOPS notification path.
+
+Battery-temperature hardware observations:
+  - IORegistry reported `Temperature=3209` and `VirtualTemperature=3209`; status correctly exposed `battery_temp_c: 32.09` in the first run.
+  - Later sessions reported real readings around 31.89, 32.19, and 32.39 °C.
+  - While idle before any session, `battery_temp_c` was null.
+  - The first active-session sample produced a reading:
+    {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":37,"battery_temp_c":31.89,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T16:41:21Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T04:41:13Z"}
+  - After that timed session expired and no session remained, the reading was cleared to `battery_temp_c: null` rather than sampled outside the session.
+  - Normal host sampling is capped at once every 60 continuous seconds while a session exists.
+
+## Hardware safety behavior: low battery
+
+Low-battery warning and recovery, with a real battery near 40% and a simulated 15% reading:
+
+Before simulation:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":40,"battery_temp_c":32.39,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T16:33:38Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T04:28:38Z"}
+
+After the low-battery simulation:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":15,"battery_temp_c":32.39,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"warning","ends_at":"2026-12-14T16:33:38Z"}],"stopping":{"in_s":59,"reason":"battery_floor","detail":"battery at 20%, your limit"},"last_stop":null,"cap_ends_at":"2026-12-15T04:28:38Z"}
+
+After recovery:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":40,"battery_temp_c":32.39,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T16:33:38Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T04:28:38Z"}
+
+A separate run allowed the 60-second warning to expire. It still showed the warning 28 seconds before the stop:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":15,"battery_temp_c":32.19,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"warning","ends_at":"2026-12-14T16:39:46Z"}],"stopping":{"in_s":28,"reason":"battery_floor","detail":"battery at 20%, your limit"},"last_stop":null,"cap_ends_at":"2026-12-15T04:34:46Z"}
+
+After the safety deadline:
+  {"awake":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":15,"battery_temp_c":32.19,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":{"at":"2026-12-14T16:35:48Z","reason":"battery_floor","detail":"battery at 20%, your limit"}}
+  assertion check: no Phin power assertions
+
+This verified the real 60-second stop, JSON `last_stop`, absence of grace, and assertion release.
+
+## Hardware safety behavior: heat and a missing reading
+
+Heat simulation at the configured Hot/`serious` threshold:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":38,"battery_temp_c":32.19,"low_power_mode":false},"thermal":"serious","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"warning","ends_at":"2026-12-14T16:39:17Z"}],"stopping":{"in_s":58,"reason":"heat","detail":"hot for 1 minute"},"last_stop":null,"cap_ends_at":"2026-12-15T04:34:17Z"}
+
+After returning the simulated thermal state to nominal, the same session was active again with `stopping:null`.
+
+A simulated missing battery-temperature reading produced:
+  {"awake":true,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":38,"battery_temp_c":null,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-14T16:39:17Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T04:34:17Z"}
+
+The missing reading did not block or stop the session.
+
+## Hardware safety behavior: start refusal
+
+With the battery floor already applying, autostart was attempted. Status remained idle, no session was created, and no Phin power assertion existed:
+  {"awake":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"battery","percent":15,"battery_temp_c":31.89,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":null}
+  assertion check: no Phin power assertions
+
+The structured refusal reasons are covered directly in engine tests for battery floor, heat, and battery temperature. The menu renders the battery-floor refusal as:
+  "Can't start: the battery is at or below your 15% limit. Plug in first."
+(15% was the temporary harness floor because the real battery had already fallen below the default 20% during visual verification; the harness restored the default floor afterward.)
+
+## Settings and debug-only fact simulation
+
+Settings now includes the narrow safety surface for this slice:
+  - Stop at battery level (lid open): 10-50% in 5% steps, default 20%;
+  - Stop when my Mac gets (lid open): Warm/`fair`, Hot/`serious` default, Very hot/`critical`;
+  - Stop if battery temperature exceeds: 40/45/50 °C, default 45 °C;
+  - the existing general-cap control remains in the same section.
+
+The debug-only panel is hidden behind the `phin.debugFactsPanel` user default in Debug builds. It can simulate:
+  - low battery at a chosen percent;
+  - Warm/Hot/Very hot thermal state;
+  - a real, missing, or overridden battery-temperature reading.
+
+The panel writes the same debug keys exercised on hardware. Its first-toggle defaults were also verified end to end: with the low-battery and heat toggles enabled and no explicit percent or heat-state keys present, the final Debug app reported `power.percent:15` and `thermal:"serious"`; those debug keys were removed afterward. For this evidence the hidden panel state was rendered by setting that key in the harness. In a Debug build it can be revealed before opening Settings with:
+  /usr/bin/defaults write dev.anng.phin phin.debugFactsPanel -bool true
+and hidden again by deleting that key. The polling/signature path republishes changed simulated facts without restarting the app.
+
+Release exclusion check after the final Release build:
+  Debug: debug panel key present; debug panel type present
+  Release: debug panel key absent; debug panel type absent
+
+## Notifications
+
+The engine emits `NotifySafetyStopComing` only when a warning is newly armed and suppresses that pending notification if a cap stop wins in the same tick. On a safety stop it emits `NotifySafetyStopped` before any lock/sleep end action. Both orderings are covered by engine tests.
+
+The macOS adapter posts those effects through UserNotifications only when existing authorization is `.authorized` or `.provisional`. It deliberately does not request notification permission in this slice. No permission grant existed for the unsigned local test app, so live delivery to Notification Center was not observed; the conditional implementation path is compiled into the app and covered at the engine-effect seam.
+
+## Menu, menu bar, and Settings visual inspection
+
+A temporary SwiftUI harness compiled the production popover, menu-bar label, Settings view, model, fact code, and generated UniFFI bindings. It was packaged as a temporary `.app` so the real English `.xcstrings` catalog loaded. The harness used a temporary 15% floor, simulated a 5% battery, observed `stopping.reason == .batteryFloor`, waited through the real 60-second stop, and verified `lastStop.reason == .batteryFloor` plus `startBlocker.reason == .batteryFloor` before rendering.
+
+Rendered and inspected states:
+  - active warning popover:
+    "Your Mac is awake"
+    "Phin will stop in 1 minute. Battery is low. Plug in to keep going."
+    orange warning callout, lid guidance, "+30 min", and "Stop keeping awake";
+  - idle after the safety stop:
+    "Stopped: the battery reached your limit"
+    "Can't start: the battery is at or below your 15% limit. Plug in first."
+    disabled/faded start control;
+  - menu-bar warning pill: orange `00:01`, the correct HH:MM rounded-up representation of one minute;
+  - Settings: end action, Keep the screen on, battery floor, heat, battery-temperature limit, and general-cap controls;
+  - Debug facts panel: low-battery toggle and percent stepper, heat toggle, and battery-temperature real/missing/override control.
+
+The transparent harness captures were composited over white for inspection. Relevant temporary artifacts were:
+  /tmp/phin-slice09-ui-warning-white.png
+  /tmp/phin-slice09-ui-stopped-blocked-white.png
+  /tmp/phin-slice09-bar-warning-white.png
+  /tmp/phin-slice09-settings.png
+  /tmp/phin-slice09-debug-panel.png
+
+## Notes and limitations
+
+  - Real high heat and a real 45 °C battery were not induced on the hardware. Heat and missing readings were exercised through the debug fact path on hardware; persistence, stopping, recovery, and start-refusal policy are covered by fake-clock engine tests.
+  - Low Power Mode is read-only in this slice. It was observed off. Changing it with `pmset` requires root and the helper arrives later.
+  - Notification delivery is conditional on an existing authorization as required; because this slice does not request permission and no grant existed, only the engine ordering and compiled adapter path were verified, not a visible notification.
+  - Assistive-access automation is unavailable in this shell, so physical clicking of the native Settings/panel controls was not automated. The production views were rendered and inspected, and the same defaults/fact paths were exercised on hardware.
+  - `lid_closed` in the status schema remains the lid-closed-mode capability placeholder (`false`); the physical lid state is exposed separately as `lid`. Production lid-closed mode is later milestone work.
+
+PASS: slice 09 engine, IPC/CLI, hardware safety, fact-source, debug-simulation, build, release-exclusion, and visual-state checks completed.
