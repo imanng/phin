@@ -61,6 +61,18 @@
         }
       }
     },
+    "menu.agents_paused": {
+      "comment": "Automatic agent requests are paused after stop-all",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents paused until your Mac sleeps"
+          }
+        }
+      }
+    },
     "menu.awake.title": {
       "comment": "Title shown only after macOS confirms the power assertion",
       "extractionState": "manual",
@@ -345,6 +357,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phin, awake until you stop it"
+          }
+        }
+      }
+    },
+    "menu.resume": {
+      "comment": "Resumes automatic agent requests",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
           }
         }
       }
@@ -717,6 +741,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stopped: %@"
+          }
+        }
+      }
+    },
+    "menu.stop_reason.mac_sleep": {
+      "comment": "Stopped reason after the Mac really slept",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your Mac went to sleep"
           }
         }
       }

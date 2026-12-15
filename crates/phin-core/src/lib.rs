@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 pub type ContinuousMillis = u64;
 pub type UnixMillis = u64;
 
@@ -7,7 +9,7 @@ pub const CAP_WARNING_SECONDS: u64 = 60;
 pub const SAFETY_WARNING_SECONDS: u64 = 60;
 pub const SAFETY_CONDITION_SECONDS: u64 = 3 * 60;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EngineTime {
     pub continuous_ms: ContinuousMillis,
     pub unix_ms: UnixMillis,
@@ -39,9 +41,17 @@ pub enum SessionState {
     Warning,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SessionOwner {
     User,
+    Agent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProcessIdentity {
+    pub pid: u32,
+    pub start_identity: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +61,8 @@ pub enum PowerSource {
     Battery,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ThermalState {
     Nominal,
     Fair,
@@ -59,14 +70,16 @@ pub enum ThermalState {
     Critical,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EndAction {
     SleepAsUsual,
     LockScreen,
     SleepNow,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum StopReason {
     Timer,
     UserStop,
@@ -74,6 +87,8 @@ pub enum StopReason {
     BatteryFloor,
     Heat,
     BatteryTemp,
+    #[serde(rename = "mac_slept")]
+    MacSleep,
 }
 
 impl StopReason {
@@ -85,6 +100,7 @@ impl StopReason {
             Self::BatteryFloor => "battery_floor",
             Self::Heat => "heat",
             Self::BatteryTemp => "battery_temp",
+            Self::MacSleep => "mac_slept",
         }
     }
 
@@ -96,8 +112,27 @@ impl StopReason {
             Self::BatteryFloor => "the battery limit was reached",
             Self::Heat => "the heat limit was reached",
             Self::BatteryTemp => "the battery temperature limit was reached",
+            Self::MacSleep => "your Mac went to sleep",
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LogEventKind {
+    SessionStarted,
+    SessionStopped,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogEntry {
+    pub at_unix_ms: UnixMillis,
+    pub kind: LogEventKind,
+    pub session_id: String,
+    pub owner: SessionOwner,
+    pub reason: Option<StopReason>,
+    pub detail: Option<String>,
+    pub ends_at_unix_ms: Option<UnixMillis>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -127,6 +162,9 @@ pub enum EngineEffect {
     NotifySafetyStopped {
         reason: StopReason,
     },
+    AppendLog {
+        entry: LogEntry,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,7 +191,7 @@ pub struct StoppingSnapshot {
     pub detail: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LastStopSnapshot {
     pub at_unix_ms: UnixMillis,
     pub reason: StopReason,
@@ -164,6 +202,29 @@ pub struct LastStopSnapshot {
 pub struct StartBlockerSnapshot {
     pub reason: StopReason,
     pub detail: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EngineSettings {
+    pub end_action: EndAction,
+    pub general_cap_seconds: Option<u64>,
+    pub keep_screen_on: bool,
+    pub lid_open_battery_floor_percent: u8,
+    pub lid_open_heat_limit: ThermalState,
+    pub battery_temperature_limit_hundredths_celsius: i32,
+}
+
+impl Default for EngineSettings {
+    fn default() -> Self {
+        Self {
+            end_action: EndAction::SleepAsUsual,
+            general_cap_seconds: Some(DEFAULT_GENERAL_CAP_SECONDS),
+            keep_screen_on: true,
+            lid_open_battery_floor_percent: 20,
+            lid_open_heat_limit: ThermalState::Serious,
+            battery_temperature_limit_hundredths_celsius: 4_500,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +240,10 @@ pub struct EngineSnapshot {
     pub low_power_mode: Option<bool>,
     pub end_action: EndAction,
     pub keep_screen_on: bool,
+    pub general_cap_seconds: Option<u64>,
+    pub lid_open_battery_floor_percent: u8,
+    pub lid_open_heat_limit: ThermalState,
+    pub battery_temperature_limit_hundredths_celsius: i32,
     pub awake_period_started_at_continuous_ms: Option<ContinuousMillis>,
     pub cap_ends_at_continuous_ms: Option<ContinuousMillis>,
     pub cap_ends_at_unix_ms: Option<UnixMillis>,
@@ -187,13 +252,40 @@ pub struct EngineSnapshot {
     pub stopping: Option<StoppingSnapshot>,
     pub last_stop: Option<LastStopSnapshot>,
     pub start_blocker: Option<StartBlockerSnapshot>,
+    pub automatic_requests_paused: bool,
     pub last_error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistentSession {
+    pub session_id: String,
+    pub owner: SessionOwner,
+    pub owner_process: Option<ProcessIdentity>,
+    pub started_at: EngineTime,
+    pub ends_at: Option<EngineTime>,
+    pub keeps_display_on: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistentEngineState {
+    pub sessions: Vec<PersistentSession>,
+    pub awake_period_started_at: Option<EngineTime>,
+    pub grace_ends_at: Option<EngineTime>,
+    pub last_stop: Option<LastStopSnapshot>,
+    pub automatic_requests_paused: bool,
+    pub next_user_session_number: u64,
+    pub next_agent_session_number: u64,
+    pub battery_floor_warning_started_at: Option<EngineTime>,
+    pub heat_warning_started_at: Option<EngineTime>,
+    pub battery_temperature_since: Option<EngineTime>,
+    pub battery_temperature_warning_started_at: Option<EngineTime>,
 }
 
 #[derive(Debug, Clone)]
 struct Session {
     session_id: String,
     owner: SessionOwner,
+    owner_process: Option<ProcessIdentity>,
     started_at: EngineTime,
     ends_at: Option<EngineTime>,
     keeps_display_on: bool,
@@ -213,6 +305,7 @@ pub struct PhinEngine {
     last_stop: Option<LastStopSnapshot>,
     last_time: EngineTime,
     next_user_session_number: u64,
+    next_agent_session_number: u64,
     general_cap_seconds: Option<u64>,
     end_action: EndAction,
     keep_screen_on: bool,
@@ -229,6 +322,7 @@ pub struct PhinEngine {
     battery_temperature_since: Option<EngineTime>,
     battery_temperature_warning_started_at: Option<EngineTime>,
     lid_closed: Option<bool>,
+    automatic_requests_paused: bool,
 }
 
 impl PhinEngine {
@@ -249,6 +343,7 @@ impl PhinEngine {
                 unix_ms: 0,
             },
             next_user_session_number: 1,
+            next_agent_session_number: 1,
             general_cap_seconds: Some(DEFAULT_GENERAL_CAP_SECONDS),
             end_action: EndAction::SleepAsUsual,
             keep_screen_on: true,
@@ -265,6 +360,7 @@ impl PhinEngine {
             battery_temperature_since: None,
             battery_temperature_warning_started_at: None,
             lid_closed: None,
+            automatic_requests_paused: false,
         }
     }
 
@@ -299,6 +395,7 @@ impl PhinEngine {
         if self.start_blocker().is_some() {
             return Vec::new();
         }
+        self.automatic_requests_paused = false;
         self.grace_ends_at = None;
         if self.awake_period_started_at.is_none() {
             self.awake_period_started_at = Some(at);
@@ -307,9 +404,12 @@ impl PhinEngine {
         let ends_at = requested_end.map(|end| self.clamp_to_cap(end));
         let session_id = format!("user-{}", self.next_user_session_number);
         self.next_user_session_number += 1;
+        let started_log =
+            Self::started_log_entry(session_id.clone(), SessionOwner::User, ends_at, at);
         self.sessions.push(Session {
             session_id,
             owner: SessionOwner::User,
+            owner_process: None,
             started_at: at,
             ends_at,
             keeps_display_on: self.keep_screen_on,
@@ -326,6 +426,51 @@ impl PhinEngine {
             });
         }
         effects.extend(self.sync_display_assertion());
+        effects.push(EngineEffect::AppendLog { entry: started_log });
+        effects
+    }
+
+    pub fn start_agent_session(
+        &mut self,
+        duration_seconds: Option<u64>,
+        process: ProcessIdentity,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.automatic_requests_paused || self.start_blocker().is_some() {
+            return Vec::new();
+        }
+        self.grace_ends_at = None;
+        if self.awake_period_started_at.is_none() {
+            self.awake_period_started_at = Some(at);
+        }
+
+        let ends_at = duration_seconds.map(|seconds| self.clamp_to_cap(at.after_seconds(seconds)));
+        let session_id = format!("agent-{}", self.next_agent_session_number);
+        self.next_agent_session_number += 1;
+        let started_log =
+            Self::started_log_entry(session_id.clone(), SessionOwner::Agent, ends_at, at);
+        self.sessions.push(Session {
+            session_id,
+            owner: SessionOwner::Agent,
+            owner_process: Some(process),
+            started_at: at,
+            ends_at,
+            keeps_display_on: false,
+        });
+        self.last_error = None;
+
+        let mut effects = Vec::new();
+        if self.active_idle_assertion_id.is_none() && self.pending_idle_apply_effect_id.is_none() {
+            let effect_id = self.take_next_effect_id();
+            self.pending_idle_apply_effect_id = Some(effect_id);
+            effects.push(EngineEffect::CreateIdleSleepAssertion {
+                effect_id,
+                assertion_name: "Phin: Keep awake".to_string(),
+            });
+        }
+        effects.extend(self.sync_display_assertion());
+        effects.push(EngineEffect::AppendLog { entry: started_log });
         effects
     }
 
@@ -377,9 +522,69 @@ impl PhinEngine {
 
     pub fn stop_all_sessions(&mut self, at: EngineTime) -> Vec<EngineEffect> {
         self.last_time = at;
-        self.sessions.clear();
+        let stopped_sessions = std::mem::take(&mut self.sessions);
+        self.automatic_requests_paused = true;
         self.record_last_stop(StopReason::UserStop, at);
-        self.release_awake_period()
+        let mut effects = self.release_awake_period();
+        for session in stopped_sessions {
+            effects.push(EngineEffect::AppendLog {
+                entry: Self::stopped_log_entry(&session, StopReason::UserStop, None, at),
+            });
+        }
+        effects
+    }
+
+    pub fn resume_automatic_requests(&mut self, at: EngineTime) -> Vec<EngineEffect> {
+        self.last_time = at;
+        self.automatic_requests_paused = false;
+        Vec::new()
+    }
+
+    pub fn system_sleep_occurred(
+        &mut self,
+        at: EngineTime,
+        live_processes: &[ProcessIdentity],
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        self.automatic_requests_paused = false;
+        let stopped_user_sessions: Vec<_> = self
+            .sessions
+            .iter()
+            .filter(|session| session.owner == SessionOwner::User)
+            .cloned()
+            .collect();
+        if !stopped_user_sessions.is_empty() {
+            self.record_last_stop(StopReason::MacSleep, at);
+        }
+        self.sessions.retain(|session| {
+            if session.owner == SessionOwner::User {
+                return false;
+            }
+            let process_alive = session
+                .owner_process
+                .is_some_and(|process| live_processes.contains(&process));
+            let within_deadline = session
+                .ends_at
+                .is_none_or(|end| end.continuous_ms > at.continuous_ms);
+            process_alive && within_deadline
+        });
+        let mut effects = if self.sessions.is_empty() {
+            self.release_awake_period()
+        } else {
+            self.awake_period_started_at = Some(at);
+            self.grace_ends_at = None;
+            self.battery_floor_warning_started_at = None;
+            self.heat_warning_started_at = None;
+            self.battery_temperature_since = None;
+            self.battery_temperature_warning_started_at = None;
+            self.sync_display_assertion()
+        };
+        for session in stopped_user_sessions {
+            effects.push(EngineEffect::AppendLog {
+                entry: Self::stopped_log_entry(&session, StopReason::MacSleep, None, at),
+            });
+        }
+        effects
     }
 
     pub fn tick(&mut self, at: EngineTime) -> Vec<EngineEffect> {
@@ -402,9 +607,14 @@ impl PhinEngine {
         };
         if let (true, Some((_, reason, detail))) = (safety_is_earliest, safety_due) {
             effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
-            self.sessions.clear();
+            let stopped_sessions = std::mem::take(&mut self.sessions);
             self.grace_ends_at = None;
-            self.record_last_stop_with_detail(reason, detail, at);
+            self.record_last_stop_with_detail(reason, detail.clone(), at);
+            for session in stopped_sessions {
+                effects.push(EngineEffect::AppendLog {
+                    entry: Self::stopped_log_entry(&session, reason, Some(detail.clone()), at),
+                });
+            }
             let mut end_effects = self.end_without_grace();
             let notification = EngineEffect::NotifySafetyStopped { reason };
             let end_action_index = end_effects
@@ -420,9 +630,14 @@ impl PhinEngine {
 
         if cap_due.is_some() {
             effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
-            self.sessions.clear();
+            let stopped_sessions = std::mem::take(&mut self.sessions);
             self.grace_ends_at = None;
             self.record_last_stop(StopReason::MaxTime, at);
+            for session in stopped_sessions {
+                effects.push(EngineEffect::AppendLog {
+                    entry: Self::stopped_log_entry(&session, StopReason::MaxTime, None, at),
+                });
+            }
             effects.extend(self.end_without_grace());
             return effects;
         }
@@ -435,13 +650,22 @@ impl PhinEngine {
         }
 
         let before = self.sessions.len();
-        self.sessions.retain(|session| {
-            session
-                .ends_at
-                .is_none_or(|end| at.continuous_ms < end.continuous_ms)
-        });
-        if self.sessions.len() == before {
+        let (expired, remaining): (Vec<_>, Vec<_>) = std::mem::take(&mut self.sessions)
+            .into_iter()
+            .partition(|session| {
+                session
+                    .ends_at
+                    .is_some_and(|end| at.continuous_ms >= end.continuous_ms)
+            });
+        self.sessions = remaining;
+        if expired.is_empty() {
+            debug_assert_eq!(self.sessions.len(), before);
             return effects;
+        }
+        for session in expired {
+            effects.push(EngineEffect::AppendLog {
+                entry: Self::stopped_log_entry(&session, StopReason::Timer, None, at),
+            });
         }
         if self.sessions.is_empty() {
             effects.extend(self.finish_last_session_natural_end(at));
@@ -462,7 +686,9 @@ impl PhinEngine {
         if self.active_idle_assertion_id == Some(assertion_id) {
             return Vec::new();
         }
-        if self.pending_idle_apply_effect_id == Some(effect_id) && !self.sessions.is_empty() {
+        if self.pending_idle_apply_effect_id == Some(effect_id)
+            && (!self.sessions.is_empty() || self.grace_ends_at.is_some())
+        {
             self.pending_idle_apply_effect_id = None;
             self.active_idle_assertion_id = Some(assertion_id);
             return self.sync_display_assertion();
@@ -626,6 +852,156 @@ impl PhinEngine {
         self.sync_display_assertion()
     }
 
+    pub fn settings(&self) -> EngineSettings {
+        EngineSettings {
+            end_action: self.end_action,
+            general_cap_seconds: self.general_cap_seconds,
+            keep_screen_on: self.keep_screen_on,
+            lid_open_battery_floor_percent: self.lid_open_battery_floor_percent,
+            lid_open_heat_limit: self.lid_open_heat_limit,
+            battery_temperature_limit_hundredths_celsius: self
+                .battery_temperature_limit_hundredths_celsius,
+        }
+    }
+
+    pub fn apply_settings(
+        &mut self,
+        settings: EngineSettings,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.set_end_action(settings.end_action);
+        let mut effects = self.set_general_cap(settings.general_cap_seconds, at);
+        effects.extend(self.set_keep_screen_on(settings.keep_screen_on, at));
+        effects.extend(
+            self.set_lid_open_battery_floor_percent(settings.lid_open_battery_floor_percent, at),
+        );
+        effects.extend(self.set_lid_open_heat_limit(settings.lid_open_heat_limit, at));
+        effects.extend(self.set_battery_temperature_limit_hundredths_celsius(
+            settings.battery_temperature_limit_hundredths_celsius,
+            at,
+        ));
+        effects
+    }
+
+    pub fn persistent_state(&self) -> PersistentEngineState {
+        PersistentEngineState {
+            sessions: self
+                .sessions
+                .iter()
+                .map(|session| PersistentSession {
+                    session_id: session.session_id.clone(),
+                    owner: session.owner,
+                    owner_process: session.owner_process,
+                    started_at: session.started_at,
+                    ends_at: session.ends_at,
+                    keeps_display_on: session.keeps_display_on,
+                })
+                .collect(),
+            awake_period_started_at: self.awake_period_started_at,
+            grace_ends_at: self.grace_ends_at,
+            last_stop: self.last_stop.clone(),
+            automatic_requests_paused: self.automatic_requests_paused,
+            next_user_session_number: self.next_user_session_number,
+            next_agent_session_number: self.next_agent_session_number,
+            battery_floor_warning_started_at: self.battery_floor_warning_started_at,
+            heat_warning_started_at: self.heat_warning_started_at,
+            battery_temperature_since: self.battery_temperature_since,
+            battery_temperature_warning_started_at: self.battery_temperature_warning_started_at,
+        }
+    }
+
+    pub fn restore_persistent_state(
+        &mut self,
+        state: PersistentEngineState,
+        at: EngineTime,
+        same_boot: bool,
+        live_processes: &[ProcessIdentity],
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if !same_boot {
+            return Vec::new();
+        }
+
+        self.last_stop = state.last_stop;
+        self.automatic_requests_paused = state.automatic_requests_paused;
+        self.next_user_session_number = state.next_user_session_number;
+        self.next_agent_session_number = state.next_agent_session_number;
+        self.grace_ends_at = state
+            .grace_ends_at
+            .filter(|end| end.continuous_ms > at.continuous_ms);
+        self.sessions = state
+            .sessions
+            .into_iter()
+            .filter(|session| {
+                let owner_is_valid = match session.owner {
+                    SessionOwner::User => true,
+                    SessionOwner::Agent => session
+                        .owner_process
+                        .is_some_and(|process| live_processes.contains(&process)),
+                };
+                let within_deadline = session
+                    .ends_at
+                    .is_none_or(|end| end.continuous_ms > at.continuous_ms);
+                owner_is_valid && within_deadline
+            })
+            .map(|session| Session {
+                session_id: session.session_id,
+                owner: session.owner,
+                owner_process: session.owner_process,
+                started_at: session.started_at,
+                ends_at: session.ends_at,
+                keeps_display_on: session.keeps_display_on,
+            })
+            .collect();
+        let awake_budget_is_spent = state
+            .awake_period_started_at
+            .and_then(|start| {
+                self.effective_general_cap_seconds()
+                    .map(|seconds| start.after_seconds(seconds))
+            })
+            .is_some_and(|cap_end| cap_end.continuous_ms <= at.continuous_ms);
+        if awake_budget_is_spent {
+            self.sessions.clear();
+            self.grace_ends_at = None;
+        }
+
+        if self.sessions.is_empty() && self.grace_ends_at.is_none() {
+            self.awake_period_started_at = None;
+            self.battery_floor_warning_started_at = None;
+            self.heat_warning_started_at = None;
+            self.battery_temperature_since = None;
+            self.battery_temperature_warning_started_at = None;
+            return Vec::new();
+        }
+
+        self.awake_period_started_at = state.awake_period_started_at;
+        self.battery_floor_warning_started_at = state.battery_floor_warning_started_at;
+        self.heat_warning_started_at = state.heat_warning_started_at;
+        self.battery_temperature_since = state.battery_temperature_since;
+        self.battery_temperature_warning_started_at = state.battery_temperature_warning_started_at;
+
+        if let Some((deadline, reason, detail)) = self.due_safety_stop(at) {
+            let stopped_sessions = std::mem::take(&mut self.sessions);
+            self.record_last_stop_with_detail(reason, detail.clone(), deadline);
+            self.release_awake_period();
+            return stopped_sessions
+                .iter()
+                .map(|session| EngineEffect::AppendLog {
+                    entry: Self::stopped_log_entry(session, reason, Some(detail.clone()), deadline),
+                })
+                .collect();
+        }
+
+        let effect_id = self.take_next_effect_id();
+        self.pending_idle_apply_effect_id = Some(effect_id);
+        let mut effects = vec![EngineEffect::CreateIdleSleepAssertion {
+            effect_id,
+            assertion_name: "Phin: Keep awake".to_string(),
+        }];
+        effects.extend(self.update_safety_conditions(at));
+        effects
+    }
+
     pub fn snapshot(&self) -> EngineSnapshot {
         let stopping = self.stopping_snapshot();
         let lifecycle = if !self.sessions.is_empty() {
@@ -674,6 +1050,11 @@ impl PhinEngine {
             low_power_mode: self.low_power_mode,
             end_action: self.end_action,
             keep_screen_on: self.keep_screen_on,
+            general_cap_seconds: self.general_cap_seconds,
+            lid_open_battery_floor_percent: self.lid_open_battery_floor_percent,
+            lid_open_heat_limit: self.lid_open_heat_limit,
+            battery_temperature_limit_hundredths_celsius: self
+                .battery_temperature_limit_hundredths_celsius,
             awake_period_started_at_continuous_ms: self
                 .awake_period_started_at
                 .map(|start| start.continuous_ms),
@@ -684,6 +1065,7 @@ impl PhinEngine {
             stopping,
             last_stop: self.last_stop.clone(),
             start_blocker: self.start_blocker(),
+            automatic_requests_paused: self.automatic_requests_paused,
             last_error: self.last_error.clone(),
         }
     }
@@ -1061,6 +1443,40 @@ impl PhinEngine {
         }
     }
 
+    fn started_log_entry(
+        session_id: String,
+        owner: SessionOwner,
+        ends_at: Option<EngineTime>,
+        at: EngineTime,
+    ) -> LogEntry {
+        LogEntry {
+            at_unix_ms: at.unix_ms,
+            kind: LogEventKind::SessionStarted,
+            session_id,
+            owner,
+            reason: None,
+            detail: None,
+            ends_at_unix_ms: ends_at.map(|end| end.unix_ms),
+        }
+    }
+
+    fn stopped_log_entry(
+        session: &Session,
+        reason: StopReason,
+        detail: Option<String>,
+        at: EngineTime,
+    ) -> LogEntry {
+        LogEntry {
+            at_unix_ms: at.unix_ms,
+            kind: LogEventKind::SessionStopped,
+            session_id: session.session_id.clone(),
+            owner: session.owner,
+            reason: Some(reason),
+            detail: detail.or_else(|| Some(reason.detail().to_string())),
+            ends_at_unix_ms: session.ends_at.map(|end| end.unix_ms),
+        }
+    }
+
     fn record_last_stop(&mut self, reason: StopReason, at: EngineTime) {
         self.record_last_stop_with_detail(reason, reason.detail().to_string(), at);
     }
@@ -1299,13 +1715,13 @@ mod tests {
         engine.display_assertion_applied(*effect_id, 78, at(3_100, 1_796_516_642_100));
 
         let expiry_effects = engine.tick(at(61_000, 1_796_516_700_000));
-        assert!(matches!(
-            expiry_effects.first(),
-            Some(EngineEffect::ReleaseDisplaySleepAssertion {
+        assert!(expiry_effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseDisplaySleepAssertion {
                 assertion_id: 78,
                 ..
-            })
-        ));
+            }
+        )));
         assert!(
             !expiry_effects
                 .iter()
@@ -1578,13 +1994,13 @@ mod tests {
 
         let stop_effects = engine.stop_all_sessions(at(2_000, 1_796_516_641_000));
 
-        assert!(matches!(
-            stop_effects.last(),
-            Some(EngineEffect::ReleaseIdleSleepAssertion {
+        assert!(stop_effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
                 assertion_id: 42,
                 ..
-            })
-        ));
+            }
+        )));
         assert!(
             !stop_effects
                 .iter()
@@ -2207,5 +2623,577 @@ mod tests {
             })
         ));
         assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Idle);
+    }
+
+    #[test]
+    fn a_real_sleep_ends_user_sessions_without_grace_or_an_end_action() {
+        let mut engine = PhinEngine::new();
+        engine.set_end_action(EndAction::LockScreen);
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        let wake = at(601_000, 1_796_517_241_000);
+
+        let effects = engine.system_sleep_occurred(wake, &[]);
+        let snapshot = engine.snapshot();
+
+        assert!(snapshot.sessions.is_empty());
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Idle);
+        assert_eq!(
+            snapshot.last_stop.map(|stop| (stop.reason, stop.detail)),
+            Some((StopReason::MacSleep, "your Mac went to sleep".to_string()))
+        );
+        assert_eq!(snapshot.awake_period_started_at_continuous_ms, None);
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }
+        )));
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::LockScreen | EngineEffect::SleepNow))
+        );
+    }
+
+    #[test]
+    fn a_live_agent_session_within_its_limits_survives_a_real_sleep() {
+        let mut engine = PhinEngine::new();
+        let process = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.start_agent_session(Some(4 * 3_600), process, start.after_seconds(60));
+        let original_agent_end = engine.snapshot().sessions[1].ends_at_continuous_ms;
+        let wake = at(601_000, 1_796_517_241_000);
+
+        let effects = engine.system_sleep_occurred(wake, &[process]);
+        let snapshot = engine.snapshot();
+
+        assert_eq!(snapshot.sessions.len(), 1);
+        assert_eq!(snapshot.sessions[0].owner, SessionOwner::Agent);
+        assert_eq!(
+            snapshot.sessions[0].ends_at_continuous_ms,
+            original_agent_end
+        );
+        assert_eq!(
+            snapshot.awake_period_started_at_continuous_ms,
+            Some(wake.continuous_ms)
+        );
+        assert_eq!(
+            snapshot.cap_ends_at_continuous_ms,
+            Some(wake.continuous_ms + DEFAULT_GENERAL_CAP_SECONDS * 1_000)
+        );
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Active);
+        assert_eq!(
+            snapshot.last_stop.map(|stop| stop.reason),
+            Some(StopReason::MacSleep)
+        );
+        assert!(!effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion { .. }
+                | EngineEffect::CreateIdleSleepAssertion { .. }
+        )));
+    }
+
+    #[test]
+    fn an_agent_session_that_exited_or_exceeded_its_limits_does_not_survive_a_real_sleep() {
+        let mut engine = PhinEngine::new();
+        let expired_but_alive = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let fresh_but_exited = ProcessIdentity {
+            pid: 124,
+            start_identity: 1,
+        };
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_agent_session(Some(60), expired_but_alive, start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.start_agent_session(Some(4 * 3_600), fresh_but_exited, start);
+        let wake = at(601_000, 1_796_517_241_000);
+
+        let effects = engine.system_sleep_occurred(wake, &[expired_but_alive]);
+        let snapshot = engine.snapshot();
+
+        assert!(snapshot.sessions.is_empty());
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Idle);
+        assert_eq!(snapshot.awake_period_started_at_continuous_ms, None);
+        assert!(matches!(
+            effects.as_slice(),
+            [EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }]
+        ));
+    }
+
+    #[test]
+    fn stop_keeping_awake_pauses_automatic_requests() {
+        let mut engine = PhinEngine::new();
+        let process = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+
+        engine.stop_all_sessions(start.after_seconds(60));
+        let snapshot = engine.snapshot();
+        assert!(snapshot.automatic_requests_paused);
+
+        let effects = engine.start_agent_session(Some(3_600), process, start.after_seconds(90));
+
+        assert!(effects.is_empty());
+        assert!(engine.snapshot().sessions.is_empty());
+        assert!(engine.snapshot().automatic_requests_paused);
+    }
+
+    #[test]
+    fn resume_lifts_the_automatic_request_pause() {
+        let mut engine = PhinEngine::new();
+        let process = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.stop_all_sessions(start.after_seconds(60));
+
+        engine.resume_automatic_requests(start.after_seconds(90));
+        let effects = engine.start_agent_session(Some(3_600), process, start.after_seconds(120));
+
+        assert!(!engine.snapshot().automatic_requests_paused);
+        assert!(matches!(
+            effects.first(),
+            Some(EngineEffect::CreateIdleSleepAssertion { .. })
+        ));
+        assert_eq!(engine.snapshot().sessions.len(), 1);
+        assert_eq!(engine.snapshot().sessions[0].owner, SessionOwner::Agent);
+    }
+
+    #[test]
+    fn starting_a_user_session_or_a_real_sleep_lifts_the_automatic_request_pause() {
+        let start = at(1_000, 1_796_516_641_000);
+
+        let mut user_engine = PhinEngine::new();
+        let effects = user_engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut user_engine, &effects, start);
+        user_engine.stop_all_sessions(start.after_seconds(60));
+        user_engine.start_user_session(Some(3_600), start.after_seconds(90));
+        assert!(!user_engine.snapshot().automatic_requests_paused);
+
+        let mut sleep_engine = PhinEngine::new();
+        let effects = sleep_engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut sleep_engine, &effects, start);
+        sleep_engine.stop_all_sessions(start.after_seconds(60));
+        sleep_engine.system_sleep_occurred(start.after_seconds(600), &[]);
+        assert!(!sleep_engine.snapshot().automatic_requests_paused);
+    }
+
+    #[test]
+    fn same_boot_recovery_restores_sessions_with_their_original_deadlines() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(1_800), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        let original_end = engine.snapshot().sessions[0].ends_at_continuous_ms;
+        let state = engine.persistent_state();
+        let restart = at(61_000, 1_796_516_701_000);
+
+        let mut recovered = PhinEngine::new();
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+        let snapshot = recovered.snapshot();
+
+        assert_eq!(snapshot.sessions.len(), 1);
+        assert_eq!(snapshot.sessions[0].session_id, "user-1");
+        assert_eq!(
+            snapshot.sessions[0].started_at_continuous_ms,
+            start.continuous_ms
+        );
+        assert_eq!(snapshot.sessions[0].ends_at_continuous_ms, original_end);
+        assert_eq!(
+            snapshot.awake_period_started_at_continuous_ms,
+            Some(start.continuous_ms)
+        );
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Starting);
+        assert!(matches!(
+            effects.first(),
+            Some(EngineEffect::CreateIdleSleepAssertion { .. })
+        ));
+        apply_idle_assertion(&mut recovered, &effects, restart);
+        assert_eq!(
+            recovered.snapshot().lifecycle,
+            SessionLifecycleState::Active
+        );
+    }
+
+    #[test]
+    fn same_boot_recovery_does_not_restore_sessions_after_their_awake_budget_is_spent() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        engine.set_general_cap(Some(3_600), at(0, 1_796_516_640_000));
+        let effects = engine.start_user_session(None, start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        let state = engine.persistent_state();
+        let restart = start.after_seconds(3_601);
+
+        let mut recovered = PhinEngine::new();
+        recovered.set_general_cap(Some(3_600), at(0, 1_796_516_640_000));
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+
+        assert!(recovered.snapshot().sessions.is_empty());
+        assert_eq!(
+            recovered.snapshot().awake_period_started_at_continuous_ms,
+            None
+        );
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn same_boot_recovery_preserves_the_automatic_request_pause() {
+        let start = at(1_000, 1_796_516_641_000);
+        let mut engine = PhinEngine::new();
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.stop_all_sessions(start.after_seconds(60));
+        let state = engine.persistent_state();
+
+        let mut recovered = PhinEngine::new();
+        recovered.restore_persistent_state(state, start.after_seconds(90), true, &[]);
+
+        assert!(recovered.snapshot().automatic_requests_paused);
+        recovered.resume_automatic_requests(start.after_seconds(120));
+        assert!(!recovered.snapshot().automatic_requests_paused);
+    }
+
+    #[test]
+    fn recovery_after_a_reboot_ends_saved_sessions_and_lifts_the_pause() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.stop_all_sessions(start.after_seconds(60));
+        assert!(engine.snapshot().automatic_requests_paused);
+        let state = engine.persistent_state();
+
+        let mut recovered = PhinEngine::new();
+        let effects =
+            recovered.restore_persistent_state(state, start.after_seconds(120), false, &[]);
+
+        assert!(recovered.snapshot().sessions.is_empty());
+        assert!(!recovered.snapshot().automatic_requests_paused);
+        assert_eq!(
+            recovered.snapshot().awake_period_started_at_continuous_ms,
+            None
+        );
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn same_boot_recovery_restores_the_remaining_grace_period() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(60), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        let expiry = start.after_seconds(60);
+        engine.tick(expiry);
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Grace);
+        let state = engine.persistent_state();
+        let restart = expiry.after_seconds(30);
+
+        let mut recovered = PhinEngine::new();
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+
+        assert!(matches!(
+            effects.first(),
+            Some(EngineEffect::CreateIdleSleepAssertion { .. })
+        ));
+        assert_eq!(recovered.snapshot().lifecycle, SessionLifecycleState::Grace);
+        assert_eq!(
+            recovered.snapshot().grace_ends_at_continuous_ms,
+            Some(expiry.after_seconds(GRACE_SECONDS).continuous_ms)
+        );
+        apply_idle_assertion(&mut recovered, &effects, restart);
+        let release = recovered.tick(expiry.after_seconds(GRACE_SECONDS));
+        assert!(release.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::ReleaseIdleSleepAssertion {
+                assertion_id: 42,
+                ..
+            }
+        )));
+        assert_eq!(recovered.snapshot().lifecycle, SessionLifecycleState::Idle);
+    }
+
+    #[test]
+    fn same_boot_recovery_revalidates_agent_process_identity() {
+        let live = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let exited = ProcessIdentity {
+            pid: 124,
+            start_identity: 1,
+        };
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_agent_session(Some(3_600), live, start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.start_agent_session(Some(3_600), exited, start.after_seconds(1));
+        let state = engine.persistent_state();
+
+        let mut recovered = PhinEngine::new();
+        recovered.restore_persistent_state(state, start.after_seconds(60), true, &[live]);
+        let snapshot = recovered.snapshot();
+
+        assert_eq!(snapshot.sessions.len(), 1);
+        assert_eq!(snapshot.sessions[0].session_id, "agent-1");
+        assert_eq!(snapshot.sessions[0].owner, SessionOwner::Agent);
+    }
+
+    #[test]
+    fn same_boot_recovery_preserves_the_remaining_safety_warning() {
+        let start = at(1_000, 1_796_516_641_000);
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(20), start.after_seconds(10));
+        assert_eq!(
+            engine.snapshot().stopping.map(|stopping| stopping.reason),
+            Some(StopReason::BatteryFloor)
+        );
+        let state = engine.persistent_state();
+        let restart = start.after_seconds(40);
+
+        let mut recovered = PhinEngine::new();
+        recovered.power_facts_changed(PowerSource::Battery, Some(20), restart);
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+        assert_eq!(recovered.snapshot().sessions.len(), 1);
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::CreateIdleSleepAssertion { .. }))
+        );
+        apply_idle_assertion(&mut recovered, &effects, restart);
+        let snapshot = recovered.snapshot();
+        let stopping = snapshot
+            .stopping
+            .expect("the safety warning should continue");
+        assert_eq!(stopping.reason, StopReason::BatteryFloor);
+        assert_eq!(stopping.in_seconds, 30);
+        let effects = recovered.tick(start.after_seconds(70));
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::BatteryFloor)
+        )));
+    }
+
+    #[test]
+    fn same_boot_recovery_starts_a_safety_warning_for_a_newly_unsafe_fact() {
+        let start = at(1_000, 1_796_516_641_000);
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        let state = engine.persistent_state();
+        let restart = start.after_seconds(30);
+
+        let mut recovered = PhinEngine::new();
+        recovered.power_facts_changed(PowerSource::Battery, Some(20), restart);
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+        apply_idle_assertion(&mut recovered, &effects, restart);
+        let snapshot = recovered.snapshot();
+
+        let stopping = snapshot
+            .stopping
+            .expect("current safety should be revalidated");
+        assert_eq!(stopping.reason, StopReason::BatteryFloor);
+        assert_eq!(stopping.in_seconds, 60);
+        let effects = recovered.tick(restart.after_seconds(60));
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::BatteryFloor)
+        )));
+    }
+
+    #[test]
+    fn same_boot_recovery_does_not_reacquire_power_after_a_safety_stop_deadline_passed() {
+        let start = at(1_000, 1_796_516_641_000);
+        let mut engine = PhinEngine::new();
+        engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(20), start.after_seconds(10));
+        let state = engine.persistent_state();
+        let restart = start.after_seconds(80);
+
+        let mut recovered = PhinEngine::new();
+        recovered.power_facts_changed(PowerSource::Battery, Some(20), restart);
+        let effects = recovered.restore_persistent_state(state, restart, true, &[]);
+        let snapshot = recovered.snapshot();
+
+        assert!(snapshot.sessions.is_empty());
+        assert_eq!(
+            snapshot.last_stop.map(|last_stop| last_stop.reason),
+            Some(StopReason::BatteryFloor)
+        );
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::CreateIdleSleepAssertion { .. }))
+        );
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::BatteryFloor)
+        )));
+    }
+
+    #[test]
+    fn settings_round_trip_as_one_value_and_are_visible_in_the_snapshot() {
+        let mut engine = PhinEngine::new();
+        let at = at(0, 1_796_516_640_000);
+        engine.set_end_action(EndAction::LockScreen);
+        engine.set_general_cap(Some(28_800), at);
+        engine.set_keep_screen_on(false, at);
+        engine.set_lid_open_battery_floor_percent(30, at);
+        engine.set_lid_open_heat_limit(ThermalState::Fair, at);
+        engine.set_battery_temperature_limit_hundredths_celsius(4_000, at);
+
+        let settings = engine.settings();
+        let mut restored = PhinEngine::new();
+        restored.apply_settings(settings, at);
+        let snapshot = restored.snapshot();
+
+        assert_eq!(settings.end_action, EndAction::LockScreen);
+        assert_eq!(settings.general_cap_seconds, Some(28_800));
+        assert!(!settings.keep_screen_on);
+        assert_eq!(settings.lid_open_battery_floor_percent, 30);
+        assert_eq!(settings.lid_open_heat_limit, ThermalState::Fair);
+        assert_eq!(settings.battery_temperature_limit_hundredths_celsius, 4_000);
+        assert_eq!(snapshot.end_action, EndAction::LockScreen);
+        assert_eq!(snapshot.general_cap_seconds, Some(28_800));
+        assert!(!snapshot.keep_screen_on);
+        assert_eq!(snapshot.lid_open_battery_floor_percent, 30);
+        assert_eq!(snapshot.lid_open_heat_limit, ThermalState::Fair);
+        assert_eq!(snapshot.battery_temperature_limit_hundredths_celsius, 4_000);
+    }
+
+    #[test]
+    fn starts_and_stops_emit_local_log_entries_with_reasons() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(60), start);
+
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStarted
+                    && entry.session_id == "user-1"
+                    && entry.owner == SessionOwner::User
+                    && entry.ends_at_unix_ms == Some(start.after_seconds(60).unix_ms)
+        )));
+        apply_idle_assertion(&mut engine, &effects, start);
+
+        let effects = engine.tick(start.after_seconds(60));
+
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.session_id == "user-1"
+                    && entry.owner == SessionOwner::User
+                    && entry.reason == Some(StopReason::Timer)
+        )));
+    }
+
+    #[test]
+    fn stop_keeping_awake_logs_each_session_with_the_user_stop_reason() {
+        let mut engine = PhinEngine::new();
+        let process = ProcessIdentity {
+            pid: 123,
+            start_identity: 9,
+        };
+        let start = at(1_000, 1_796_516_641_000);
+        let effects = engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut engine, &effects, start);
+        engine.start_agent_session(Some(3_600), process, start.after_seconds(1));
+        let stop_at = start.after_seconds(60);
+
+        let effects = engine.stop_all_sessions(stop_at);
+        let stopped: Vec<_> = effects
+            .iter()
+            .filter_map(|effect| {
+                if let EngineEffect::AppendLog { entry } = effect {
+                    (entry.kind == LogEventKind::SessionStopped).then_some(entry)
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        assert_eq!(stopped.len(), 2);
+        assert!(
+            stopped
+                .iter()
+                .all(|entry| entry.reason == Some(StopReason::UserStop))
+        );
+        assert!(stopped.iter().any(|entry| entry.session_id == "user-1"));
+        assert!(stopped.iter().any(|entry| entry.session_id == "agent-1"));
+    }
+
+    #[test]
+    fn cap_safety_and_real_sleep_stops_log_their_reasons() {
+        let start = at(1_000, 1_796_516_641_000);
+
+        let mut cap_engine = PhinEngine::new();
+        cap_engine.set_general_cap(Some(60), at(0, 1_796_516_640_000));
+        let effects = cap_engine.start_user_session(None, start);
+        apply_idle_assertion(&mut cap_engine, &effects, start);
+        let effects = cap_engine.tick(start.after_seconds(60));
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::MaxTime)
+        )));
+
+        let mut safety_engine = PhinEngine::new();
+        safety_engine.power_facts_changed(PowerSource::Battery, Some(75), at(0, 1_796_516_640_000));
+        let effects = safety_engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut safety_engine, &effects, start);
+        safety_engine.power_facts_changed(PowerSource::Battery, Some(20), start.after_seconds(9));
+        let effects = safety_engine.tick(start.after_seconds(69));
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::BatteryFloor)
+        )));
+
+        let mut sleep_engine = PhinEngine::new();
+        let effects = sleep_engine.start_user_session(Some(3_600), start);
+        apply_idle_assertion(&mut sleep_engine, &effects, start);
+        let effects = sleep_engine.system_sleep_occurred(start.after_seconds(600), &[]);
+        assert!(effects.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::AppendLog { entry }
+                if entry.kind == LogEventKind::SessionStopped
+                    && entry.reason == Some(StopReason::MacSleep)
+        )));
     }
 }

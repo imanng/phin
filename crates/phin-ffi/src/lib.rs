@@ -1,6 +1,6 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 uniffi::setup_scaffolding!();
@@ -66,12 +66,29 @@ impl From<phin_core::SessionState> for SessionState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum SessionOwner {
     User,
+    Agent,
 }
 
 impl From<phin_core::SessionOwner> for SessionOwner {
     fn from(value: phin_core::SessionOwner) -> Self {
         match value {
             phin_core::SessionOwner::User => Self::User,
+            phin_core::SessionOwner::Agent => Self::Agent,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct ProcessIdentity {
+    pub pid: u32,
+    pub start_identity: u64,
+}
+
+impl From<ProcessIdentity> for phin_core::ProcessIdentity {
+    fn from(value: ProcessIdentity) -> Self {
+        Self {
+            pid: value.pid,
+            start_identity: value.start_identity,
         }
     }
 }
@@ -168,6 +185,7 @@ pub enum StopReason {
     BatteryFloor,
     Heat,
     BatteryTemp,
+    MacSleep,
 }
 
 impl From<phin_core::StopReason> for StopReason {
@@ -179,6 +197,7 @@ impl From<phin_core::StopReason> for StopReason {
             phin_core::StopReason::BatteryFloor => Self::BatteryFloor,
             phin_core::StopReason::Heat => Self::Heat,
             phin_core::StopReason::BatteryTemp => Self::BatteryTemp,
+            phin_core::StopReason::MacSleep => Self::MacSleep,
         }
     }
 }
@@ -212,49 +231,50 @@ pub enum EngineEffect {
     },
 }
 
-impl From<phin_core::EngineEffect> for EngineEffect {
-    fn from(value: phin_core::EngineEffect) -> Self {
-        match value {
-            phin_core::EngineEffect::CreateIdleSleepAssertion {
-                effect_id,
-                assertion_name,
-            } => Self::CreateIdleSleepAssertion {
-                effect_id,
-                assertion_name,
-            },
-            phin_core::EngineEffect::ReleaseIdleSleepAssertion {
-                effect_id,
-                assertion_id,
-            } => Self::ReleaseIdleSleepAssertion {
-                effect_id,
-                assertion_id,
-            },
-            phin_core::EngineEffect::CreateDisplaySleepAssertion {
-                effect_id,
-                assertion_name,
-            } => Self::CreateDisplaySleepAssertion {
-                effect_id,
-                assertion_name,
-            },
-            phin_core::EngineEffect::ReleaseDisplaySleepAssertion {
-                effect_id,
-                assertion_id,
-            } => Self::ReleaseDisplaySleepAssertion {
-                effect_id,
-                assertion_id,
-            },
-            phin_core::EngineEffect::LockScreen => Self::LockScreen,
-            phin_core::EngineEffect::SleepNow => Self::SleepNow,
-            phin_core::EngineEffect::NotifySafetyStopComing { reason, in_seconds } => {
-                Self::NotifySafetyStopComing {
-                    reason: reason.into(),
-                    in_seconds,
-                }
-            }
-            phin_core::EngineEffect::NotifySafetyStopped { reason } => Self::NotifySafetyStopped {
+fn external_effect(value: phin_core::EngineEffect) -> Option<EngineEffect> {
+    match value {
+        phin_core::EngineEffect::CreateIdleSleepAssertion {
+            effect_id,
+            assertion_name,
+        } => Some(EngineEffect::CreateIdleSleepAssertion {
+            effect_id,
+            assertion_name,
+        }),
+        phin_core::EngineEffect::ReleaseIdleSleepAssertion {
+            effect_id,
+            assertion_id,
+        } => Some(EngineEffect::ReleaseIdleSleepAssertion {
+            effect_id,
+            assertion_id,
+        }),
+        phin_core::EngineEffect::CreateDisplaySleepAssertion {
+            effect_id,
+            assertion_name,
+        } => Some(EngineEffect::CreateDisplaySleepAssertion {
+            effect_id,
+            assertion_name,
+        }),
+        phin_core::EngineEffect::ReleaseDisplaySleepAssertion {
+            effect_id,
+            assertion_id,
+        } => Some(EngineEffect::ReleaseDisplaySleepAssertion {
+            effect_id,
+            assertion_id,
+        }),
+        phin_core::EngineEffect::LockScreen => Some(EngineEffect::LockScreen),
+        phin_core::EngineEffect::SleepNow => Some(EngineEffect::SleepNow),
+        phin_core::EngineEffect::NotifySafetyStopComing { reason, in_seconds } => {
+            Some(EngineEffect::NotifySafetyStopComing {
                 reason: reason.into(),
-            },
+                in_seconds,
+            })
         }
+        phin_core::EngineEffect::NotifySafetyStopped { reason } => {
+            Some(EngineEffect::NotifySafetyStopped {
+                reason: reason.into(),
+            })
+        }
+        phin_core::EngineEffect::AppendLog { .. } => None,
     }
 }
 
@@ -360,6 +380,10 @@ pub struct EngineSnapshot {
     pub low_power_mode: Option<bool>,
     pub end_action: EndAction,
     pub keep_screen_on: bool,
+    pub general_cap_seconds: Option<u64>,
+    pub lid_open_battery_floor_percent: u8,
+    pub lid_open_heat_limit: ThermalState,
+    pub battery_temperature_limit_hundredths_celsius: i32,
     pub awake_period_started_at_continuous_ms: Option<u64>,
     pub cap_ends_at_continuous_ms: Option<u64>,
     pub cap_ends_at_unix_ms: Option<u64>,
@@ -368,6 +392,7 @@ pub struct EngineSnapshot {
     pub stopping: Option<StoppingSnapshot>,
     pub last_stop: Option<LastStopSnapshot>,
     pub start_blocker: Option<StartBlockerSnapshot>,
+    pub automatic_requests_paused: bool,
     pub last_error: Option<String>,
 }
 
@@ -385,6 +410,11 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             low_power_mode: value.low_power_mode,
             end_action: value.end_action.into(),
             keep_screen_on: value.keep_screen_on,
+            general_cap_seconds: value.general_cap_seconds,
+            lid_open_battery_floor_percent: value.lid_open_battery_floor_percent,
+            lid_open_heat_limit: value.lid_open_heat_limit.into(),
+            battery_temperature_limit_hundredths_celsius: value
+                .battery_temperature_limit_hundredths_celsius,
             awake_period_started_at_continuous_ms: value.awake_period_started_at_continuous_ms,
             cap_ends_at_continuous_ms: value.cap_ends_at_continuous_ms,
             cap_ends_at_unix_ms: value.cap_ends_at_unix_ms,
@@ -393,6 +423,7 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             stopping: value.stopping.map(Into::into),
             last_stop: value.last_stop.map(Into::into),
             start_blocker: value.start_blocker.map(Into::into),
+            automatic_requests_paused: value.automatic_requests_paused,
             last_error: value.last_error,
         }
     }
@@ -418,16 +449,44 @@ impl Error for PhinBridgeError {}
 pub struct PhinEngineBridge {
     engine: Arc<Mutex<phin_core::PhinEngine>>,
     socket_server: Mutex<Option<phin_ipc::PhinSocketServer>>,
+    store: Mutex<Option<phin_store::PhinStore>>,
+    boot_session_uuid: String,
+    restored_session_state: Mutex<bool>,
 }
 
 #[uniffi::export]
 impl PhinEngineBridge {
     #[uniffi::constructor]
     pub fn new() -> Arc<Self> {
-        Arc::new(Self {
-            engine: Arc::new(Mutex::new(phin_core::PhinEngine::new())),
-            socket_server: Mutex::new(None),
-        })
+        Self::new_with_store_directory(&phin_store::default_store_directory())
+    }
+
+    pub fn restore_saved_state(&self, at: EngineTime) -> Vec<EngineEffect> {
+        let stored = {
+            let mut restored = self
+                .restored_session_state
+                .lock()
+                .expect("phin restore mutex poisoned");
+            if *restored {
+                None
+            } else {
+                *restored = true;
+                self.load_stored_sessions()
+            }
+        };
+        let effects = {
+            let mut engine = self.engine();
+            stored.map_or_else(Vec::new, |(stored_boot_uuid, state)| {
+                engine.restore_persistent_state(
+                    state,
+                    at.into(),
+                    !self.boot_session_uuid.is_empty()
+                        && stored_boot_uuid == self.boot_session_uuid,
+                    &[],
+                )
+            })
+        };
+        self.finish_core_effects(effects)
     }
 
     pub fn start_user_session(
@@ -435,11 +494,7 @@ impl PhinEngineBridge {
         duration_seconds: Option<u64>,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .start_user_session(duration_seconds, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.start_user_session(duration_seconds, at.into()))
     }
 
     pub fn start_user_session_until(
@@ -447,43 +502,36 @@ impl PhinEngineBridge {
         target_unix_ms: u64,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .start_user_session_until(target_unix_ms, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.start_user_session_until(target_unix_ms, at.into()))
     }
 
     pub fn extend_user_session(&self, seconds: u64, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .extend_user_session(seconds, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.extend_user_session(seconds, at.into()))
     }
 
     pub fn refresh_user_session(&self, duration_seconds: u64, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .refresh_user_session(duration_seconds, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.refresh_user_session(duration_seconds, at.into()))
     }
 
     pub fn stop_all_sessions(&self, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .stop_all_sessions(at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.stop_all_sessions(at.into()))
+    }
+
+    pub fn resume_automatic_requests(&self, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.resume_automatic_requests(at.into()))
+    }
+
+    pub fn system_sleep_occurred(
+        &self,
+        at: EngineTime,
+        live_processes: Vec<ProcessIdentity>,
+    ) -> Vec<EngineEffect> {
+        let live_processes: Vec<_> = live_processes.into_iter().map(Into::into).collect();
+        self.with_core_effects(|engine| engine.system_sleep_occurred(at.into(), &live_processes))
     }
 
     pub fn tick(&self, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .tick(at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.tick(at.into()))
     }
 
     pub fn idle_assertion_applied(
@@ -492,11 +540,9 @@ impl PhinEngineBridge {
         assertion_id: u32,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .idle_assertion_applied(effect_id, assertion_id, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.idle_assertion_applied(effect_id, assertion_id, at.into())
+        })
     }
 
     pub fn idle_assertion_failed(
@@ -505,11 +551,7 @@ impl PhinEngineBridge {
         message: String,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .idle_assertion_failed(effect_id, message, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.idle_assertion_failed(effect_id, message, at.into()))
     }
 
     pub fn display_assertion_applied(
@@ -518,11 +560,9 @@ impl PhinEngineBridge {
         assertion_id: u32,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .display_assertion_applied(effect_id, assertion_id, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.display_assertion_applied(effect_id, assertion_id, at.into())
+        })
     }
 
     pub fn display_assertion_failed(
@@ -531,19 +571,13 @@ impl PhinEngineBridge {
         message: String,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .display_assertion_failed(effect_id, message, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.display_assertion_failed(effect_id, message, at.into())
+        })
     }
 
     pub fn power_source_changed(&self, source: PowerSource, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .power_source_changed(source.into(), at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.power_source_changed(source.into(), at.into()))
     }
 
     pub fn power_facts_changed(
@@ -552,19 +586,13 @@ impl PhinEngineBridge {
         battery_percent: Option<u8>,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .power_facts_changed(source.into(), battery_percent, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.power_facts_changed(source.into(), battery_percent, at.into())
+        })
     }
 
     pub fn thermal_state_changed(&self, state: ThermalState, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .thermal_state_changed(state.into(), at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.thermal_state_changed(state.into(), at.into()))
     }
 
     pub fn battery_temperature_changed(
@@ -572,19 +600,13 @@ impl PhinEngineBridge {
         hundredths_celsius: Option<i32>,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .battery_temperature_changed(hundredths_celsius, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.battery_temperature_changed(hundredths_celsius, at.into())
+        })
     }
 
     pub fn low_power_mode_changed(&self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .low_power_mode_changed(enabled, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.low_power_mode_changed(enabled, at.into()))
     }
 
     pub fn set_lid_open_battery_floor_percent(
@@ -592,11 +614,9 @@ impl PhinEngineBridge {
         percent: u8,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .set_lid_open_battery_floor_percent(percent, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.set_lid_open_battery_floor_percent(percent, at.into())
+        })
     }
 
     pub fn set_lid_open_heat_limit(
@@ -604,11 +624,7 @@ impl PhinEngineBridge {
         limit: ThermalState,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .set_lid_open_heat_limit(limit.into(), at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.set_lid_open_heat_limit(limit.into(), at.into()))
     }
 
     pub fn set_battery_temperature_limit_hundredths_celsius(
@@ -616,39 +632,25 @@ impl PhinEngineBridge {
         hundredths_celsius: i32,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
-        self.engine()
-            .set_battery_temperature_limit_hundredths_celsius(hundredths_celsius, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| {
+            engine.set_battery_temperature_limit_hundredths_celsius(hundredths_celsius, at.into())
+        })
     }
 
     pub fn lid_state_changed(&self, closed: bool, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .lid_state_changed(closed, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.lid_state_changed(closed, at.into()))
     }
 
     pub fn set_end_action(&self, action: EndAction) {
-        self.engine().set_end_action(action.into());
+        self.mutate_core(|engine| engine.set_end_action(action.into()));
     }
 
     pub fn set_general_cap(&self, seconds: Option<u64>, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .set_general_cap(seconds, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.set_general_cap(seconds, at.into()))
     }
 
     pub fn set_keep_screen_on(&self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
-        self.engine()
-            .set_keep_screen_on(enabled, at.into())
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.with_core_effects(|engine| engine.set_keep_screen_on(enabled, at.into()))
     }
 
     pub fn snapshot(&self) -> EngineSnapshot {
@@ -656,7 +658,9 @@ impl PhinEngineBridge {
     }
 
     pub fn start_socket_server(&self) -> Result<(), PhinBridgeError> {
-        let path = phin_ipc::default_socket_path();
+        let path = std::env::var_os("PHIN_SOCKET_PATH")
+            .map(PathBuf::from)
+            .unwrap_or_else(phin_ipc::default_socket_path);
         self.start_socket_server_at(path.to_string_lossy().into_owned())
     }
 
@@ -669,6 +673,35 @@ impl PhinEngineBridge {
 }
 
 impl PhinEngineBridge {
+    pub(crate) fn new_with_store_directory(root: &Path) -> Arc<Self> {
+        let store = match phin_store::PhinStore::open(root) {
+            Ok(store) => Some(store),
+            Err(error) => {
+                eprintln!("phin: couldn't open the state store: {error}");
+                None
+            }
+        };
+        let settings = store
+            .as_ref()
+            .and_then(|store| store.load_settings().ok())
+            .unwrap_or_default();
+        let mut engine = phin_core::PhinEngine::new();
+        engine.apply_settings(
+            settings,
+            phin_core::EngineTime {
+                continuous_ms: 0,
+                unix_ms: 0,
+            },
+        );
+        Arc::new(Self {
+            engine: Arc::new(Mutex::new(engine)),
+            socket_server: Mutex::new(None),
+            store: Mutex::new(store),
+            boot_session_uuid: phin_store::boot_session_uuid().unwrap_or_default(),
+            restored_session_state: Mutex::new(false),
+        })
+    }
+
     pub fn start_socket_server_at(&self, path: String) -> Result<(), PhinBridgeError> {
         let mut socket_server = self
             .socket_server
@@ -683,6 +716,86 @@ impl PhinEngineBridge {
             .map_err(|error| PhinBridgeError::Socket(error.to_string()))?;
         *socket_server = Some(server);
         Ok(())
+    }
+
+    fn with_core_effects(
+        &self,
+        operation: impl FnOnce(&mut phin_core::PhinEngine) -> Vec<phin_core::EngineEffect>,
+    ) -> Vec<EngineEffect> {
+        let effects = {
+            let mut engine = self.engine();
+            operation(&mut engine)
+        };
+        self.finish_core_effects(effects)
+    }
+
+    fn mutate_core(&self, operation: impl FnOnce(&mut phin_core::PhinEngine)) {
+        {
+            let mut engine = self.engine();
+            operation(&mut engine);
+        }
+        let _ = self.finish_core_effects(Vec::new());
+    }
+
+    fn finish_core_effects(&self, effects: Vec<phin_core::EngineEffect>) -> Vec<EngineEffect> {
+        let mut external_effects = Vec::new();
+        for effect in effects {
+            if let phin_core::EngineEffect::AppendLog { entry } = effect {
+                self.append_log(&entry);
+            } else if let Some(effect) = external_effect(effect) {
+                external_effects.push(effect);
+            }
+        }
+        self.persist_current_state();
+        external_effects
+    }
+
+    fn persist_current_state(&self) {
+        let (settings, state) = {
+            let engine = self.engine();
+            (engine.settings(), engine.persistent_state())
+        };
+        let restore_complete = *self
+            .restored_session_state
+            .lock()
+            .expect("phin restore mutex poisoned");
+        self.with_store(|store| {
+            if let Err(error) = store.save_settings(settings) {
+                eprintln!("phin: couldn't save settings: {error}");
+            }
+            if restore_complete
+                && let Err(error) = store.save_sessions(&self.boot_session_uuid, &state)
+            {
+                eprintln!("phin: couldn't save sessions: {error}");
+            }
+        });
+    }
+
+    fn append_log(&self, entry: &phin_core::LogEntry) {
+        self.with_store(|store| {
+            if let Err(error) = store.append_log(entry, entry.at_unix_ms) {
+                eprintln!("phin: couldn't append to the local log: {error}");
+            }
+        });
+    }
+
+    fn load_stored_sessions(&self) -> Option<(String, phin_core::PersistentEngineState)> {
+        self.store
+            .lock()
+            .expect("phin store mutex poisoned")
+            .as_mut()
+            .and_then(|store| store.load_sessions().ok().flatten())
+    }
+
+    fn with_store(&self, operation: impl FnOnce(&mut phin_store::PhinStore)) {
+        if let Some(store) = self
+            .store
+            .lock()
+            .expect("phin store mutex poisoned")
+            .as_mut()
+        {
+            operation(store);
+        }
     }
 
     fn engine(&self) -> MutexGuard<'_, phin_core::PhinEngine> {
@@ -708,7 +821,8 @@ mod tests {
 
     #[test]
     fn bridge_socket_server_serves_the_same_engine_instance() {
-        let engine = PhinEngineBridge::new();
+        let store_root = test_store_root("socket");
+        let engine = PhinEngineBridge::new_with_store_directory(&store_root);
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -740,11 +854,13 @@ mod tests {
             .unwrap()
             .to_path_buf();
         let _ = std::fs::remove_dir_all(cleanup_root);
+        let _ = std::fs::remove_dir_all(store_root);
     }
 
     #[test]
     fn bridge_exposes_engine_commands_and_snapshots() {
-        let engine = PhinEngineBridge::new();
+        let store_root = test_store_root("commands");
+        let engine = PhinEngineBridge::new_with_store_directory(&store_root);
 
         let effects = engine.start_user_session(Some(3_600), at(1_000, 1_796_516_640_000));
 
@@ -757,5 +873,74 @@ mod tests {
         let session = snapshot.sessions.first().expect("expected a user session");
         assert_eq!(session.session_id, "user-1");
         assert_eq!(session.ends_at_unix_ms, Some(1_796_520_240_000));
+        let _ = std::fs::remove_dir_all(store_root);
+    }
+
+    fn test_store_root(name: &str) -> std::path::PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "phin-ffi-store-{name}-{}-{nanos}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn bridge_restores_a_same_boot_session_from_the_store() {
+        let root = test_store_root("restart");
+        let start = at(1_000, 1_796_516_641_000);
+        let original_end;
+        {
+            let first = PhinEngineBridge::new_with_store_directory(&root);
+            first.restore_saved_state(at(0, 1_796_516_640_000));
+            let effects = first.start_user_session(Some(3_600), start);
+            let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+                panic!("expected an idle assertion creation effect");
+            };
+            first.idle_assertion_applied(effect_id, 42, start);
+            original_end = first.snapshot().sessions[0].ends_at_continuous_ms;
+        }
+
+        let second = PhinEngineBridge::new_with_store_directory(&root);
+        second.power_facts_changed(
+            PowerSource::PowerAdapter,
+            Some(100),
+            at(60_500, 1_796_516_700_500),
+        );
+        let effects = second.restore_saved_state(at(61_000, 1_796_516_701_000));
+        let snapshot = second.snapshot();
+
+        assert!(matches!(
+            effects.first(),
+            Some(EngineEffect::CreateIdleSleepAssertion { .. })
+        ));
+        assert_eq!(snapshot.sessions.len(), 1);
+        assert_eq!(snapshot.sessions[0].session_id, "user-1");
+        assert_eq!(snapshot.sessions[0].ends_at_continuous_ms, original_end);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn bridge_saves_settings_and_appends_start_and_stop_history() {
+        let root = test_store_root("files");
+        let engine = PhinEngineBridge::new_with_store_directory(&root);
+        let start = at(1_000, 1_796_516_641_000);
+        engine.restore_saved_state(at(0, 1_796_516_640_000));
+
+        engine.set_end_action(EndAction::LockScreen);
+        engine.start_user_session(Some(60), start);
+        engine.stop_all_sessions(at(2_000, 1_796_516_642_000));
+
+        let settings = std::fs::read_to_string(root.join("settings.json")).unwrap();
+        let settings_json: serde_json::Value = serde_json::from_str(&settings).unwrap();
+        assert_eq!(settings_json["version"], 1);
+        assert_eq!(settings_json["end_action"], "lock_screen");
+        let history = std::fs::read_to_string(root.join("history.jsonl")).unwrap();
+        assert!(history.contains(r#""kind":"session_started"#));
+        assert!(history.contains(r#""kind":"session_stopped"#));
+        assert!(history.contains(r#""reason":"user_stop"#));
+        let _ = std::fs::remove_dir_all(root);
     }
 }

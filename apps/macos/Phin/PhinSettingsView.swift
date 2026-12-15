@@ -2,27 +2,9 @@ import SwiftUI
 
 struct PhinSettingsView: View {
     @ObservedObject var model: PhinAppModel
-    @AppStorage("phin.endAction") private var endAction = PhinEndActionPreference.sleepAsUsual.rawValue
-    @AppStorage("phin.generalCapChoice") private var generalCap = PhinGeneralCapChoice.twelveHours.rawValue
-    @AppStorage("phin.keepScreenOn") private var keepScreenOn = true
-    @AppStorage("phin.lidOpenBatteryFloorPercent") private var lidOpenBatteryFloor = 20
-    @AppStorage("phin.lidOpenHeatLimit") private var lidOpenHeatLimit = PhinHeatLimitChoice.hot.rawValue
-    @AppStorage("phin.batteryTemperatureLimitCelsius") private var batteryTemperatureLimit = 45
     #if DEBUG
     @AppStorage("phin.debugFactsPanel") private var showDebugFactsPanel = false
     #endif
-
-    private var selectedEndAction: PhinEndActionPreference {
-        PhinEndActionPreference(rawValue: endAction) ?? .sleepAsUsual
-    }
-
-    private var selectedCap: PhinGeneralCapChoice {
-        PhinGeneralCapChoice(rawValue: generalCap) ?? .twelveHours
-    }
-
-    private var selectedHeatLimit: PhinHeatLimitChoice {
-        PhinHeatLimitChoice(rawValue: lidOpenHeatLimit) ?? .hot
-    }
 
     var body: some View {
         Form {
@@ -70,7 +52,7 @@ struct PhinSettingsView: View {
                     Text("settings.cap.24h").tag(PhinGeneralCapChoice.twentyFourHours)
                     Text("settings.cap.none").tag(PhinGeneralCapChoice.noLimit)
                 }
-                if selectedCap == .noLimit {
+                if model.generalCapChoice == .noLimit {
                     Text("settings.cap.no_limit_power_note")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -97,9 +79,8 @@ struct PhinSettingsView: View {
 
     private var endActionBinding: Binding<PhinEndActionPreference> {
         Binding(
-            get: { selectedEndAction },
+            get: { model.endActionPreference },
             set: { preference in
-                endAction = preference.rawValue
                 model.setEndActionPreference(preference)
             }
         )
@@ -107,9 +88,8 @@ struct PhinSettingsView: View {
 
     private var capBinding: Binding<PhinGeneralCapChoice> {
         Binding(
-            get: { selectedCap },
+            get: { model.generalCapChoice },
             set: { preference in
-                generalCap = preference.rawValue
                 model.setGeneralCapPreference(preference)
             }
         )
@@ -117,9 +97,8 @@ struct PhinSettingsView: View {
 
     private var keepScreenOnBinding: Binding<Bool> {
         Binding(
-            get: { keepScreenOn },
+            get: { model.keepScreenOn },
             set: { enabled in
-                keepScreenOn = enabled
                 model.setKeepScreenOnPreference(enabled)
             }
         )
@@ -127,9 +106,8 @@ struct PhinSettingsView: View {
 
     private var batteryFloorBinding: Binding<Int> {
         Binding(
-            get: { lidOpenBatteryFloor },
+            get: { model.lidOpenBatteryFloorPercent },
             set: { percent in
-                lidOpenBatteryFloor = percent
                 model.setLidOpenBatteryFloorPreference(percent)
             }
         )
@@ -137,9 +115,8 @@ struct PhinSettingsView: View {
 
     private var heatLimitBinding: Binding<PhinHeatLimitChoice> {
         Binding(
-            get: { selectedHeatLimit },
+            get: { model.lidOpenHeatLimit },
             set: { preference in
-                lidOpenHeatLimit = preference.rawValue
                 model.setLidOpenHeatLimitPreference(preference)
             }
         )
@@ -147,9 +124,8 @@ struct PhinSettingsView: View {
 
     private var batteryTemperatureBinding: Binding<Int> {
         Binding(
-            get: { batteryTemperatureLimit },
+            get: { model.batteryTemperatureLimitCelsius },
             set: { celsius in
-                batteryTemperatureLimit = celsius
                 model.setBatteryTemperatureLimitPreference(celsius)
             }
         )

@@ -1,13 +1,21 @@
+import AppKit
 import Foundation
 import IOKit.ps
 
 final class PlatformFactMonitor: @unchecked Sendable {
     private let onFactsChanged: @MainActor () -> Void
+    private let onSystemSleep: @MainActor () -> Void
     private var powerRunLoopSource: CFRunLoopSource?
-    private var observers: [NSObjectProtocol] = []
+    private var defaultCenterObservers: [NSObjectProtocol] = []
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var systemSleepPending = false
 
-    init(onFactsChanged: @escaping @MainActor () -> Void) {
+    init(
+        onFactsChanged: @escaping @MainActor () -> Void,
+        onSystemSleep: @escaping @MainActor () -> Void
+    ) {
         self.onFactsChanged = onFactsChanged
+        self.onSystemSleep = onSystemSleep
     }
 
     func start() {
@@ -31,18 +39,46 @@ final class PlatformFactMonitor: @unchecked Sendable {
     }
 
     private func startNotificationMonitors() {
-        guard observers.isEmpty else { return }
+        guard defaultCenterObservers.isEmpty, workspaceObservers.isEmpty else { return }
         for name in [
             ProcessInfo.thermalStateDidChangeNotification,
             NSNotification.Name.NSProcessInfoPowerStateDidChange,
         ] {
-            observers.append(NotificationCenter.default.addObserver(
+            defaultCenterObservers.append(NotificationCenter.default.addObserver(
                 forName: name,
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
                 self?.scheduleFactsChanged()
             })
+        }
+        workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.noteSystemWillSleep()
+        })
+        workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.noteSystemDidWake()
+        })
+    }
+
+    private func noteSystemWillSleep() {
+        MainActor.assumeIsolated {
+            systemSleepPending = true
+        }
+    }
+
+    private func noteSystemDidWake() {
+        MainActor.assumeIsolated {
+            guard systemSleepPending else { return }
+            systemSleepPending = false
+            onSystemSleep()
         }
     }
 
@@ -56,8 +92,11 @@ final class PlatformFactMonitor: @unchecked Sendable {
         if let powerRunLoopSource {
             CFRunLoopSourceInvalidate(powerRunLoopSource)
         }
-        for observer in observers {
+        for observer in defaultCenterObservers {
             NotificationCenter.default.removeObserver(observer)
+        }
+        for observer in workspaceObservers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
     }
 }

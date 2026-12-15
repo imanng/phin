@@ -211,6 +211,47 @@ fn heat_and_battery_temperature_warnings_use_their_reason_copy() {
 }
 
 #[test]
+fn stop_keeping_awake_reports_the_automatic_request_pause() {
+    let mut engine = PhinEngine::new();
+    let effects = engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    engine.stop_all_sessions(at(61_000, START_UNIX_MS + 60_000));
+
+    let report = phin_ipc::status_report(&engine);
+    let json = serde_json::to_string(&report).unwrap();
+
+    assert!(report.agents_paused);
+    assert!(json.contains("\"agents_paused\":true"));
+    assert!(
+        phin_ipc::format_human_report(&report, START_UNIX_MS + 60_000)
+            .contains("Agents paused until your Mac sleeps")
+    );
+}
+
+#[test]
+fn a_real_sleep_stop_uses_the_spec_json_reason() {
+    let mut engine = PhinEngine::new();
+    let effects = engine.start_user_session(Some(3_600), at(1_000, START_UNIX_MS));
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    engine.system_sleep_occurred(at(61_000, START_UNIX_MS + 60_000), &[]);
+
+    let report = phin_ipc::status_report(&engine);
+    let json = serde_json::to_string(&report).unwrap();
+
+    assert_eq!(
+        report.last_stop.map(|last_stop| last_stop.reason),
+        Some("mac_slept".to_string())
+    );
+    assert!(json.contains("\"reason\":\"mac_slept\""));
+}
+
+#[test]
 fn idle_status_json_matches_golden() {
     let engine = PhinEngine::new();
 

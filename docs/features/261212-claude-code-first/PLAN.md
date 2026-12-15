@@ -214,11 +214,11 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Blocked by:** 08.
 
-- [ ] A real sleep ends the user's own sessions. On wake, the menu shows "Stopped: your Mac went to sleep" with a way to start again, and the time limits start over from zero.
-- [ ] Engine tests show that an agent session survives a real sleep while its process is alive and within its limits.
-- [ ] "Stop keeping awake" ends everything, skips grace, and pauses automatic requests. The menu shows "Agents paused until your Mac sleeps" with "Resume". The pause lifts after an actual sleep, on "Resume", or when the user starts a session.
-- [ ] Settings and sessions are saved atomically in versioned files. After an app restart in the same boot, sessions continue with their original deadlines. After a reboot, saved sessions end.
-- [ ] The local log records starts, stops, and reasons, up to seven days or 1 MB.
+- [x] A real sleep ends the user's own sessions. On wake, the menu shows "Stopped: your Mac went to sleep" with a way to start again, and the time limits start over from zero.
+- [x] Engine tests show that an agent session survives a real sleep while its process is alive and within its limits.
+- [x] "Stop keeping awake" ends everything, skips grace, and pauses automatic requests. The menu shows "Agents paused until your Mac sleeps" with "Resume". The pause lifts after an actual sleep, on "Resume", or when the user starts a session.
+- [x] Settings and sessions are saved atomically in versioned files. After an app restart in the same boot, sessions continue with their original deadlines. After a reboot, saved sessions end.
+- [x] The local log records starts, stops, and reasons, up to seven days or 1 MB.
 
 ## M4: production lid-closed mode
 

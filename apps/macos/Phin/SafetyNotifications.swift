@@ -51,7 +51,7 @@ enum SafetyNotifications {
             String(localized: "notification.safety.heat.body")
         case .batteryTemp:
             String(localized: "notification.safety.battery_temp.body")
-        case .timer, .userStop, .maxTime:
+        case .timer, .userStop, .maxTime, .macSleep:
             String(localized: "notification.safety.generic.body")
         }
     }

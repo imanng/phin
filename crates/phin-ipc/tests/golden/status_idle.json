@@ -1,1 +1,1 @@
-{"awake":false,"lid":"unknown","lid_closed":false,"lid_blocker":null,"power":{"source":"unknown","percent":null,"battery_temp_c":null,"low_power_mode":false},"thermal":"unknown","sessions":[],"stopping":null,"last_stop":null}
+{"awake":false,"agents_paused":false,"lid":"unknown","lid_closed":false,"lid_blocker":null,"power":{"source":"unknown","percent":null,"battery_temp_c":null,"low_power_mode":false},"thermal":"unknown","sessions":[],"stopping":null,"last_stop":null}

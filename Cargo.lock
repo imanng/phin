@@ -347,6 +347,9 @@ dependencies = [
 [[package]]
 name = "phin-core"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "phin-ffi"
@@ -354,11 +357,23 @@ version = "0.1.0"
 dependencies = [
  "phin-core",
  "phin-ipc",
+ "phin-store",
+ "serde_json",
  "uniffi",
 ]
 
 [[package]]
 name = "phin-ipc"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "phin-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "phin-store"
 version = "0.1.0"
 dependencies = [
  "libc",

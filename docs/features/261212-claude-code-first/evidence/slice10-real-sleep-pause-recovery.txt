@@ -1,0 +1,241 @@
+# Slice 10 evidence: real sleep, pause, log, and recovery
+
+Recorded: 2026-12-15T06:17:51Z
+
+Hardware/OS:
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+  Power during the runtime checks: AC Power, 100%
+  Real boot UUID during the checks: 6164C2FD-D286-45EA-B94D-F30D697F64D3
+
+## Required verification commands
+
+The rustup cargo shim at `$HOME/.cargo/bin/cargo` was on PATH for the cargo commands.
+
+$ cargo fmt --all -- --check
+pass (no output)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (no warnings)
+$ cargo test --locked --workspace
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+  plus empty test targets/doc-tests with zero failures
+$ cargo build --locked --workspace
+pass
+$ scripts/generate-xcode-project.sh
+pass: regenerated the UniFFI bindings and Xcode project
+$ scripts/build-macos.sh
+pass: Debug BUILD SUCCEEDED
+$ CONFIGURATION=Release scripts/build-macos.sh
+pass: Release BUILD SUCCEEDED
+
+The combined log is `/tmp/phin-slice10-final-verification.log`.
+
+## Engine coverage
+
+The 55 `phin-core` fake-clock tests pass. The slice-10 cases include:
+
+  - `a_real_sleep_ends_user_sessions_without_grace_or_an_end_action`
+  - `a_live_agent_session_within_its_limits_survives_a_real_sleep`
+  - `an_agent_session_that_exited_or_exceeded_its_limits_does_not_survive_a_real_sleep`
+  - `stop_keeping_awake_pauses_automatic_requests`
+  - `resume_lifts_the_automatic_request_pause`
+  - `starting_a_user_session_or_a_real_sleep_lifts_the_automatic_request_pause`
+  - `same_boot_recovery_restores_sessions_with_their_original_deadlines`
+  - `same_boot_recovery_does_not_restore_sessions_after_their_awake_budget_is_spent`
+  - `same_boot_recovery_preserves_the_automatic_request_pause`
+  - `recovery_after_a_reboot_ends_saved_sessions_and_lifts_the_pause`
+  - `same_boot_recovery_restores_the_remaining_grace_period`
+  - `same_boot_recovery_revalidates_agent_process_identity`
+  - `same_boot_recovery_preserves_the_remaining_safety_warning`
+  - `same_boot_recovery_starts_a_safety_warning_for_a_newly_unsafe_fact`
+  - `same_boot_recovery_does_not_reacquire_power_after_a_safety_stop_deadline_passed`
+  - `settings_round_trip_as_one_value_and_are_visible_in_the_snapshot`
+  - `starts_and_stops_emit_local_log_entries_with_reasons`
+  - `stop_keeping_awake_logs_each_session_with_the_user_stop_reason`
+  - `cap_safety_and_real_sleep_stops_log_their_reasons`
+
+Important behavior covered there:
+
+  - real sleep removes user sessions, releases the awake period, skips grace and end actions, and records `mac_slept` / "your Mac went to sleep";
+  - a live agent process within its deadline survives real sleep, keeps its original session deadline, and starts a new awake-period budget from the wake time;
+  - dead or expired agent processes do not survive real sleep;
+  - stop-all skips grace, ends user and agent sessions, blocks later automatic agent requests, and lifts on Resume, a user start, or real sleep;
+  - same-boot recovery restores original continuous-clock deadlines, remaining grace, session numbering, the pause state, and remaining safety warnings;
+  - recovery revalidates agent process identity and current safety before reacquiring power, and does not reacquire power after a safety-stop deadline passed while the app was closed;
+  - reboot recovery drops saved sessions and clears the pause;
+  - starts and stops emit structured local-log effects for timer, user-stop, cap, safety, and real-sleep reasons.
+
+## IPC and CLI status coverage
+
+The 15 status-golden tests pass. New or updated cases cover:
+
+  - the spec-facing `agents_paused` JSON field in idle and active reports;
+  - human status copy "Agents paused until your Mac sleeps";
+  - agent owners serialized as `"agent"`;
+  - real-sleep stop reasons serialized as the spec reason `"mac_slept"`.
+
+The focused spec test passed after the wire-format fix:
+
+  test a_real_sleep_stop_uses_the_spec_json_reason ... ok
+
+## Versioned atomic storage and local history
+
+New `phin-store` coverage passed:
+
+  - `settings_are_versioned_validated_and_round_tripped_atomically`
+  - `sessions_are_versioned_and_round_tripped_with_their_boot_identity`
+  - `history_is_jsonl_and_prunes_entries_older_than_seven_days`
+  - `history_is_capped_at_one_megabyte_and_keeps_the_newest_entries`
+  - `the_boot_session_uuid_is_available_for_same_boot_recovery`
+  - `store_files_are_private_and_do_not_leave_temporary_files`
+
+Implementation facts:
+
+  - the default directory is `~/Library/Application Support/Phin`, created mode `0700`;
+  - `settings.json`, `sessions.json`, and `history.jsonl` are written through a fsynced temporary file and atomic rename, with final mode `0600`;
+  - settings and sessions have `version: 1`; malformed, wrong-version, and invalid settings files fall back to defaults;
+  - validation rejects out-of-range caps, battery floors, battery-temperature limits, and the non-selectable `nominal` heat limit;
+  - the macOS boot identity is `kern.bootsessionuuid` (Linux uses `/proc/sys/kernel/random/boot_id`);
+  - history is JSON Lines, prunes entries older than seven days, and is capped at 1 MiB while keeping the newest entries.
+
+The FFI bridge tests also passed, including:
+
+  - `bridge_restores_a_same_boot_session_from_the_store`
+  - `bridge_saves_settings_and_appends_start_and_stop_history`
+
+## macOS integration
+
+Implemented host integration:
+
+  - `NSWorkspace.willSleepNotification` and `didWakeNotification` drive real-sleep handling;
+  - a continuous-clock versus absolute-clock fallback detects a missed wake notification;
+  - startup publishes current power/thermal facts before same-boot recovery, then restores sessions, then starts the socket server and monitors;
+  - settings controls now read and write the engine-backed persisted settings instead of the old slice-local UserDefaults keys;
+  - the popover exposes the pause row and Resume action, and real-sleep stopped copy;
+  - append-log effects are consumed inside the FFI bridge, so the Swift host does not duplicate log writing.
+
+## Hardware runtime evidence: settings and same-boot restart
+
+Isolated root: `/tmp/phin-slice10-final-persistence-clean-1797315302`
+
+The app was first launched with a versioned settings file containing a 4-hour cap, screen-kept-on disabled, a 25% battery floor, warm/`fair` heat limit, and 40 °C battery-temperature limit. Before restart:
+
+  {"awake":true,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":34.89,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-15T06:15:14Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T10:15:02Z"}
+
+The cap end exactly four hours after the 06:15:02Z awake-period start demonstrates that the versioned settings file was loaded. The assertion check contained only:
+
+  PreventUserIdleSystemSleep named: "Phin: Keep awake"
+
+and no `PreventUserIdleDisplaySleep` assertion, demonstrating that the persisted `keep_screen_on:false` setting was applied.
+
+The app process was killed and relaunched in the same boot. After restart:
+
+  {"awake":true,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":34.89,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-15T06:15:14Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T10:15:02Z"}
+
+Comparison:
+
+  before_session user-1 2026-12-15T06:15:14Z
+  after_session user-1 2026-12-15T06:15:14Z
+  after_session_count 1
+  same_session_id True
+  same_original_deadline True
+  same_cap_end True
+
+After the original timer expired in the second app instance:
+
+  {"awake":true,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":34.89,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":{"at":"2026-12-15T06:15:14Z","reason":"timer","detail":"the session timer ended"},"cap_ends_at":"2026-12-15T10:15:02Z","grace_ends_at":"2026-12-15T06:18:14Z"}
+
+`awake:true` there is expected because the three-minute grace period is still active.
+
+The state directory contained only private files:
+
+  drwx------ state
+  -rw------- settings.json
+  -rw------- sessions.json
+  -rw------- history.jsonl
+
+`history.jsonl` contained the matching start and stop records:
+
+  {"at_unix_ms":1797315302476,"kind":"session_started","session_id":"user-1","owner":"user","reason":null,"detail":null,"ends_at_unix_ms":1797315314476}
+  {"at_unix_ms":1797315314799,"kind":"session_stopped","session_id":"user-1","owner":"user","reason":"timer","detail":"the session timer ended","ends_at_unix_ms":1797315314476}
+
+## Runtime evidence: reboot identity ends saved sessions
+
+Isolated root: `/tmp/phin-slice10-final-rebootsim-1797315331`
+
+Before the simulated reboot:
+
+  {"awake":true,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":34.79,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-15T06:16:31Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T18:15:31Z"}
+
+The app was killed, the saved `boot_session_uuid` was changed to `simulated-previous-boot`, and the app was relaunched without autostart. After the boot-identity mismatch:
+
+  {"awake":false,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":null,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":null}
+
+The rewritten `sessions.json` then contained the current real boot UUID, no sessions, no awake period, and no grace. This was a controlled boot-identity simulation rather than a physical machine reboot.
+
+## Hardware evidence: real sleep and wake
+
+Isolated root: `/tmp/phin-slice10-realsleep-retest-1797314829`
+
+Before requesting sleep:
+
+  {"awake":true,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":36.09,"low_power_mode":false},"thermal":"nominal","sessions":[{"session_id":"user-1","owner":{"kind":"user"},"state":"active","ends_at":"2026-12-15T06:12:09Z"}],"stopping":null,"last_stop":null,"cap_ends_at":"2026-12-15T18:07:09Z"}
+
+`/usr/bin/pmset sleepnow` was run at 2026-12-15T06:07:10Z. macOS entered DarkWake and then full sleep; `pmset -g log` recorded:
+
+  Sleep: Entering DarkWake state due to 'Software Sleep pid=...'
+  Wake: DarkWake to FullWake from Deep Idle [CDNVA] : due to HID Activity Using AC (Charge:100%)
+
+The first polls still showed the pre-sleep session because the machine had not reached full wake. At wake, 2026-12-15T06:07:28Z, the same running app reported:
+
+  {"awake":false,"agents_paused":false,"lid":"open","lid_closed":false,"lid_blocker":null,"power":{"source":"power","percent":100,"battery_temp_c":null,"low_power_mode":false},"thermal":"nominal","sessions":[],"stopping":null,"last_stop":{"at":"2026-12-15T06:07:28Z","reason":"mac_slept","detail":"your Mac went to sleep"}}
+
+After wake there were no Phin power assertions. The persisted state had no sessions, no awake-period start, no grace, and the `mac_slept` last stop. History contained:
+
+  {"at_unix_ms":1797314829247,"kind":"session_started","session_id":"user-1","owner":"user","reason":null,"detail":null,"ends_at_unix_ms":1797315129247}
+  {"at_unix_ms":1797314848978,"kind":"session_stopped","session_id":"user-1","owner":"user","reason":"mac_slept","detail":"your Mac went to sleep","ends_at_unix_ms":1797315129247}
+
+This verifies on hardware that real sleep ended the user session, released the assertions, skipped grace, wrote the reason to status and history, and left the app ready to start a new awake period. The engine test for agent sessions additionally verifies that surviving agents restart the time-limit budget from zero at wake.
+
+## Rendered menu states
+
+A temporary SwiftUI harness compiled the production popover, app model, fact monitors, power-assertion adapter, generated UniFFI bindings, and generated string symbols. It was packaged as a temporary `.app` so the real compiled English string table loaded. It drove the production model through stop-all, Resume, a second start, and `systemSleepOccurred`.
+
+Harness output:
+
+  after stop lifecycle=idle paused=true lastStop=userStop / "stopped from the Phin menu"
+  after sleep lifecycle=idle paused=false lastStop=macSleep / "your Mac went to sleep"
+
+Rendered and inspected states:
+
+  - after stop-all: "Agents paused until your Mac sleeps" with a visible "Resume" action;
+  - after real sleep: "Stopped: your Mac went to sleep" above an enabled "Keep awake for 1 hour" start control.
+
+The transparent captures were composited over white for inspection:
+
+  /tmp/phin-slice10-ui-paused-white.png
+  /tmp/phin-slice10-ui-mac-slept-white.png
+
+No harness power assertions remained afterward.
+
+## Notes and limitations
+
+  - Production agent integrations do not exist yet, so the app currently passes an empty live-process list for real sleep and restore. That is safe because no production agent sessions can be created yet; the required agent survival, process-identity, deadline, and cap-reset policy is covered directly at the engine seam.
+  - Physical menu clicking and Settings control clicking are still unavailable without assistive access. The production views were rendered through the real model and inspected, while runtime socket/status/assertion behavior was exercised on hardware.
+  - The reboot check changed the saved boot UUID rather than restarting the machine. The actual boot UUID source was verified separately and the same-boot restart was exercised for real.
+  - `lid_closed` in the status schema remains the lid-closed-mode capability placeholder (`false`); physical lid state is exposed separately as `lid`. Production lid-closed mode is later milestone work.
+
+PASS: slice 10 engine, storage, IPC/CLI, macOS integration, same-boot restart, reboot-identity, local-log, real-sleep hardware, and rendered pause/stopped-state checks completed.

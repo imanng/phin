@@ -16,4 +16,8 @@ path = "src/bin/uniffi-bindgen.rs"
 [dependencies]
 phin-core.workspace = true
 phin-ipc.workspace = true
+phin-store.workspace = true
 uniffi = { workspace = true, features = ["cli"] }
+
+[dev-dependencies]
+serde_json = "=1.0.157"

@@ -94,6 +94,24 @@ private struct MenuOffPopoverView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if model.snapshot.automaticRequestsPaused {
+                HStack(spacing: 12) {
+                    Text("menu.agents_paused")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("menu.resume") {
+                        model.resumeAutomaticRequests()
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(PhinTheme.accentText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+            }
+
             if let startBlockerText = model.startBlockerText {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill")

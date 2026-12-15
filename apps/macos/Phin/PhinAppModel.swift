@@ -93,6 +93,8 @@ final class PhinAppModel: ObservableObject {
     private let engine: PhinEngineBridge
     private var timer: Timer?
     private var factMonitor: PlatformFactMonitor?
+    private var lastContinuousClockMs: UInt64?
+    private var lastAbsoluteClockMs: UInt64?
     private var lastLidClosed: Bool?
     private var lastBatteryTemperatureSampleContinuousMs: UInt64?
     #if DEBUG
@@ -101,14 +103,23 @@ final class PhinAppModel: ObservableObject {
 
     init(engine: PhinEngineBridge = PhinEngineBridge()) {
         self.engine = engine
-        continuousNowMs = ContinuousClock.nowMilliseconds()
+        let initialContinuousNowMs = ContinuousClock.nowMilliseconds()
+        continuousNowMs = initialContinuousNowMs
+        lastContinuousClockMs = initialContinuousNowMs
+        lastAbsoluteClockMs = AbsoluteClock.nowMilliseconds()
         snapshot = engine.snapshot()
         configureEngineSettings()
         publishPlatformFacts()
+        execute(engine.restoreSavedState(at: currentEngineTime()))
         startSocketServer()
-        factMonitor = PlatformFactMonitor { [weak self] in
-            self?.publishPlatformFacts()
-        }
+        factMonitor = PlatformFactMonitor(
+            onFactsChanged: { [weak self] in
+                self?.publishPlatformFacts()
+            },
+            onSystemSleep: { [weak self] in
+                self?.systemSleepOccurred()
+            }
+        )
         factMonitor?.start()
         startTimer()
         startDebugSessionIfRequested()
@@ -130,39 +141,39 @@ final class PhinAppModel: ObservableObject {
         execute(engine.stopAllSessions(at: currentEngineTime()))
     }
 
+    func resumeAutomaticRequests() {
+        execute(engine.resumeAutomaticRequests(at: currentEngineTime()))
+    }
+
+    func systemSleepOccurred() {
+        let at = currentEngineTime()
+        lastContinuousClockMs = at.continuousMs
+        lastAbsoluteClockMs = AbsoluteClock.nowMilliseconds()
+        execute(engine.systemSleepOccurred(at: at, liveProcesses: []))
+    }
+
     func setEndActionPreference(_ preference: PhinEndActionPreference) {
-        UserDefaults.standard.set(preference.rawValue, forKey: "phin.endAction")
         engine.setEndAction(action: preference.bridgeValue)
         execute([])
     }
 
     func setGeneralCapPreference(_ preference: PhinGeneralCapChoice) {
-        UserDefaults.standard.set(preference.rawValue, forKey: "phin.generalCapChoice")
-        if let seconds = preference.seconds {
-            UserDefaults.standard.set(Int(seconds), forKey: "phin.generalCapSeconds")
-        } else {
-            UserDefaults.standard.set(0, forKey: "phin.generalCapSeconds")
-        }
         execute(engine.setGeneralCap(seconds: preference.seconds, at: currentEngineTime()))
     }
 
     func setKeepScreenOnPreference(_ enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: "phin.keepScreenOn")
         execute(engine.setKeepScreenOn(enabled: enabled, at: currentEngineTime()))
     }
 
     func setLidOpenBatteryFloorPreference(_ percent: Int) {
-        UserDefaults.standard.set(percent, forKey: "phin.lidOpenBatteryFloorPercent")
         execute(engine.setLidOpenBatteryFloorPercent(percent: UInt8(percent), at: currentEngineTime()))
     }
 
     func setLidOpenHeatLimitPreference(_ preference: PhinHeatLimitChoice) {
-        UserDefaults.standard.set(preference.rawValue, forKey: "phin.lidOpenHeatLimit")
         execute(engine.setLidOpenHeatLimit(limit: preference.bridgeValue, at: currentEngineTime()))
     }
 
     func setBatteryTemperatureLimitPreference(_ celsius: Int) {
-        UserDefaults.standard.set(celsius, forKey: "phin.batteryTemperatureLimitCelsius")
         execute(engine.setBatteryTemperatureLimitHundredthsCelsius(
             hundredthsCelsius: Int32(celsius * 100),
             at: currentEngineTime()
@@ -180,6 +191,18 @@ final class PhinAppModel: ObservableObject {
 
     func tick() {
         let at = currentEngineTime()
+        let absoluteNowMs = AbsoluteClock.nowMilliseconds()
+        if let lastContinuousClockMs,
+           let lastAbsoluteClockMs,
+           at.continuousMs > lastContinuousClockMs,
+           absoluteNowMs > lastAbsoluteClockMs {
+            let continuousElapsedMs = at.continuousMs - lastContinuousClockMs
+            let absoluteElapsedMs = absoluteNowMs - lastAbsoluteClockMs
+            if continuousElapsedMs > absoluteElapsedMs + 1_500 {
+                systemSleepOccurred()
+                return
+            }
+        }
         var effects: [EngineEffect] = []
 
         if let lidClosed = SystemFacts.lidClosed(), lidClosed != lastLidClosed {
@@ -199,6 +222,8 @@ final class PhinAppModel: ObservableObject {
         sampleBatteryTemperatureIfNeeded(at: at, effects: &effects)
 
         continuousNowMs = at.continuousMs
+        lastContinuousClockMs = at.continuousMs
+        lastAbsoluteClockMs = absoluteNowMs
         effects.append(contentsOf: engine.tick(at: at))
         execute(effects)
     }
@@ -290,12 +315,12 @@ final class PhinAppModel: ObservableObject {
         guard let blocker = snapshot.startBlocker else { return nil }
         return switch blocker.reason {
         case .batteryFloor:
-            String(format: String(localized: "menu.start_blocked.battery"), configuredLidOpenBatteryFloorPercent)
+            String(format: String(localized: "menu.start_blocked.battery"), lidOpenBatteryFloorPercent)
         case .heat:
             String(localized: "menu.start_blocked.heat")
         case .batteryTemp:
             String(localized: "menu.start_blocked.battery_temp")
-        case .timer, .userStop, .maxTime:
+        case .timer, .userStop, .maxTime, .macSleep:
             nil
         }
     }
@@ -309,6 +334,8 @@ final class PhinAppModel: ObservableObject {
             String(localized: "menu.stop_reason.heat")
         case .batteryTemp:
             String(localized: "menu.stop_reason.battery_temp")
+        case .macSleep:
+            String(localized: "menu.stop_reason.mac_sleep")
         case .timer, .userStop, .maxTime:
             nil
         }
@@ -344,72 +371,63 @@ final class PhinAppModel: ObservableObject {
         execute(engine.startUserSession(durationSeconds: durationSeconds, at: currentEngineTime()))
     }
 
+    var endActionPreference: PhinEndActionPreference {
+        switch snapshot.endAction {
+        case .sleepAsUsual:
+            .sleepAsUsual
+        case .lockScreen:
+            .lockScreen
+        case .sleepNow:
+            .sleepNow
+        }
+    }
+
+    var generalCapChoice: PhinGeneralCapChoice {
+        PhinGeneralCapChoice.allCases.first { $0.seconds == snapshot.generalCapSeconds } ?? .twelveHours
+    }
+
+    var keepScreenOn: Bool {
+        snapshot.keepScreenOn
+    }
+
+    var lidOpenBatteryFloorPercent: Int {
+        Int(snapshot.lidOpenBatteryFloorPercent)
+    }
+
+    var lidOpenHeatLimit: PhinHeatLimitChoice {
+        switch snapshot.lidOpenHeatLimit {
+        case .nominal, .fair:
+            .warm
+        case .serious:
+            .hot
+        case .critical:
+            .veryHot
+        }
+    }
+
+    var batteryTemperatureLimitCelsius: Int {
+        Int(snapshot.batteryTemperatureLimitHundredthsCelsius / 100)
+    }
+
     private func configureEngineSettings() {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
         let at = currentEngineTime()
-        engine.setEndAction(action: configuredEndAction)
-        execute(engine.setGeneralCap(seconds: configuredGeneralCapSeconds, at: at))
-        execute(engine.setKeepScreenOn(enabled: configuredKeepScreenOn, at: at))
-        execute(engine.setLidOpenBatteryFloorPercent(
-            percent: UInt8(configuredLidOpenBatteryFloorPercent),
-            at: at
-        ))
-        execute(engine.setLidOpenHeatLimit(limit: configuredLidOpenHeatLimit.bridgeValue, at: at))
-        execute(engine.setBatteryTemperatureLimitHundredthsCelsius(
-            hundredthsCelsius: Int32(configuredBatteryTemperatureLimitCelsius * 100),
-            at: at
-        ))
-    }
-
-    private var configuredEndAction: EndAction {
-        var value = UserDefaults.standard.string(forKey: "phin.endAction") ?? "sleepAsUsual"
-        #if DEBUG
-        value = ProcessInfo.processInfo.environment["PHIN_END_ACTION"] ?? value
-        #endif
-        return PhinEndActionPreference(rawValue: value)?.bridgeValue ?? .sleepAsUsual
-    }
-
-    private var configuredGeneralCapSeconds: UInt64? {
-        var text: String?
-        #if DEBUG
-        text = ProcessInfo.processInfo.environment["PHIN_GENERAL_CAP_SECONDS"]
-        #endif
-        if text == nil, UserDefaults.standard.object(forKey: "phin.generalCapSeconds") != nil {
-            text = String(UserDefaults.standard.integer(forKey: "phin.generalCapSeconds"))
+        if let value = environment["PHIN_END_ACTION"],
+           let preference = PhinEndActionPreference(rawValue: value) {
+            engine.setEndAction(action: preference.bridgeValue)
         }
-        guard let text, let seconds = UInt64(text) else {
-            return 43_200
+        var effects: [EngineEffect] = []
+        if let value = environment["PHIN_GENERAL_CAP_SECONDS"], let seconds = UInt64(value) {
+            effects.append(contentsOf: engine.setGeneralCap(seconds: seconds == 0 ? nil : seconds, at: at))
         }
-        return seconds == 0 ? nil : seconds
-    }
-
-    private var configuredLidOpenBatteryFloorPercent: Int {
-        guard UserDefaults.standard.object(forKey: "phin.lidOpenBatteryFloorPercent") != nil else {
-            return 20
+        if let value = environment["PHIN_KEEP_SCREEN_ON"] {
+            effects.append(contentsOf: engine.setKeepScreenOn(enabled: value != "0", at: at))
         }
-        return min(max(UserDefaults.standard.integer(forKey: "phin.lidOpenBatteryFloorPercent"), 10), 50)
-    }
-
-    private var configuredLidOpenHeatLimit: PhinHeatLimitChoice {
-        PhinHeatLimitChoice(rawValue: UserDefaults.standard.string(forKey: "phin.lidOpenHeatLimit") ?? "") ?? .hot
-    }
-
-    private var configuredBatteryTemperatureLimitCelsius: Int {
-        guard UserDefaults.standard.object(forKey: "phin.batteryTemperatureLimitCelsius") != nil else {
-            return 45
-        }
-        return min(max(UserDefaults.standard.integer(forKey: "phin.batteryTemperatureLimitCelsius"), 40), 50)
-    }
-
-    private var configuredKeepScreenOn: Bool {
-        #if DEBUG
-        if let value = ProcessInfo.processInfo.environment["PHIN_KEEP_SCREEN_ON"] {
-            return value != "0"
+        if !effects.isEmpty {
+            execute(effects)
         }
         #endif
-        guard UserDefaults.standard.object(forKey: "phin.keepScreenOn") != nil else {
-            return true
-        }
-        return UserDefaults.standard.bool(forKey: "phin.keepScreenOn")
     }
 
     private func publishPlatformFacts() {
@@ -609,7 +627,7 @@ final class PhinAppModel: ObservableObject {
             String(localized: "menu.warning.heat.detail")
         case .batteryTemp:
             String(localized: "menu.warning.battery_temp.detail")
-        case .timer, .userStop:
+        case .timer, .userStop, .macSleep:
             String(localized: "menu.warning.generic.detail")
         }
         return String(

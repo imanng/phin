@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StatusReport {
     pub awake: bool,
+    pub agents_paused: bool,
     pub lid: String,
     pub lid_closed: bool,
     pub lid_blocker: Option<LidBlocker>,
@@ -76,6 +77,7 @@ pub fn status_report(engine: &PhinEngine) -> StatusReport {
                 | SessionLifecycleState::Warning
                 | SessionLifecycleState::Grace
         ),
+        agents_paused: snapshot.automatic_requests_paused,
         lid: match snapshot.lid_closed {
             Some(true) => "closed".to_string(),
             Some(false) => "open".to_string(),
@@ -114,6 +116,7 @@ pub fn status_report(engine: &PhinEngine) -> StatusReport {
                 owner: SessionOwner {
                     kind: match session.owner {
                         CoreSessionOwner::User => "user".to_string(),
+                        CoreSessionOwner::Agent => "agent".to_string(),
                     },
                 },
                 state: match session.state {
@@ -196,6 +199,9 @@ pub fn format_human_report(report: &StatusReport, now_unix_ms: u64) -> String {
         lines.push("Phin is off".to_string());
     } else {
         lines.push("Starting…".to_string());
+    }
+    if report.agents_paused {
+        lines.push("Agents paused until your Mac sleeps".to_string());
     }
     lines.push("Keep the lid open".to_string());
     format!("{}\n", lines.join("\n"))
