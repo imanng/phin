@@ -16,6 +16,7 @@ pub struct StatusReport {
     pub lid: String,
     pub lid_closed: bool,
     pub lid_blocker: Option<LidBlocker>,
+    pub external_display: bool,
     pub power: StatusPower,
     pub thermal: String,
     pub sessions: Vec<StatusSession>,
@@ -83,8 +84,12 @@ pub fn status_report(engine: &PhinEngine) -> StatusReport {
             Some(false) => "open".to_string(),
             None => "unknown".to_string(),
         },
-        lid_closed: false,
-        lid_blocker: None,
+        lid_closed: snapshot.lid_override_active,
+        lid_blocker: snapshot.lid_blocker.map(|blocker| LidBlocker {
+            reason: blocker.reason.as_str().to_string(),
+            detail: blocker.detail,
+        }),
+        external_display: snapshot.external_display_connected.unwrap_or(false),
         power: StatusPower {
             source: match snapshot.power_source {
                 PowerSource::Unknown => "unknown",
@@ -203,7 +208,11 @@ pub fn format_human_report(report: &StatusReport, now_unix_ms: u64) -> String {
     if report.agents_paused {
         lines.push("Agents paused until your Mac sleeps".to_string());
     }
-    lines.push("Keep the lid open".to_string());
+    if report.lid_closed {
+        lines.push("You can close the lid".to_string());
+    } else {
+        lines.push("Keep the lid open".to_string());
+    }
     format!("{}\n", lines.join("\n"))
 }
 

@@ -1,0 +1,2 @@
+{"at_unix_ms":1797342774369,"kind":"session_started","session_id":"user-1","owner":"user","reason":null,"detail":null,"ends_at_unix_ms":1797343374369}
+{"at_unix_ms":1797342795128,"kind":"session_stopped","session_id":"user-1","owner":"user","reason":"power_lost","detail":"power was lost while the lid was closed","ends_at_unix_ms":1797343374369}

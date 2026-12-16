@@ -1,6 +1,8 @@
+import CoreGraphics
 import Foundation
 import IOKit
 import IOKit.ps
+import SystemConfiguration
 
 enum SystemPowerSource {
     case unknown
@@ -45,6 +47,44 @@ enum SystemFacts {
             return closed.boolValue
         }
         return nil
+    }
+
+    static func externalDisplayConnected() -> Bool {
+        var displayCount: UInt32 = 0
+        guard CGGetOnlineDisplayList(0, nil, &displayCount) == .success, displayCount > 0 else {
+            return false
+        }
+        var displays = [CGDirectDisplayID](repeating: 0, count: Int(displayCount))
+        guard displays.withUnsafeMutableBufferPointer({ buffer in
+            CGGetOnlineDisplayList(displayCount, buffer.baseAddress, &displayCount)
+        }) == .success else {
+            return false
+        }
+        return displays.prefix(Int(displayCount)).contains { CGDisplayIsBuiltin($0) == 0 }
+    }
+
+    static func isAppleSiliconMacBook() -> Bool {
+        #if arch(arm64)
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return false }
+        IOObjectRelease(service)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    static func isTestedMacOSMajorVersion() -> Bool {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27
+    }
+
+    static func ownsActiveDesktopSession() -> Bool {
+        var consoleUID: uid_t = 0
+        var consoleGID: gid_t = 0
+        guard SCDynamicStoreCopyConsoleUser(nil, &consoleUID, &consoleGID) != nil else {
+            return false
+        }
+        return consoleUID == geteuid()
     }
 
     static func powerFacts() -> SystemPowerFacts {

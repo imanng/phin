@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import MachO
 
@@ -13,6 +14,33 @@ enum ScreenActions {
         let lock = unsafeBitCast(symbol, to: LockFunction.self)
         lock()
         return true
+    }
+
+    static func screenIsLocked() -> Bool {
+        guard let dictionary = CGSessionCopyCurrentDictionary() as? [String: Any] else {
+            return false
+        }
+        if let locked = dictionary["CGSSessionScreenIsLocked"] as? Bool {
+            return locked
+        }
+        if let locked = dictionary["CGSSessionScreenIsLocked"] as? NSNumber {
+            return locked.boolValue
+        }
+        return false
+    }
+
+    @discardableResult
+    static func displayOff() -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["displaysleepnow"]
+        do {
+            try process.run()
+            return true
+        } catch {
+            print("phin: couldn't turn the display off: \(error.localizedDescription)")
+            return false
+        }
     }
 
     @discardableResult

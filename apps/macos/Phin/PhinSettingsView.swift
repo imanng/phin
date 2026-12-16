@@ -25,6 +25,36 @@ struct PhinSettingsView: View {
             }
 
             Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.lidGuidanceTitle)
+                        .font(.subheadline.weight(.medium))
+                    if let detail = model.lidGuidanceDetail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Toggle("settings.keep_awake_lid_closed", isOn: keepAwakeWithLidClosedBinding)
+                    .tint(PhinTheme.accent)
+                Toggle("settings.turn_off_screen_lock", isOn: turnOffScreenAndLockBinding)
+                    .tint(PhinTheme.accent)
+                Text("settings.turn_off_screen_lock.detail")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Toggle("settings.lid_closed_only_plugged_in", isOn: lidClosedOnlyWhenPluggedInBinding)
+                    .tint(PhinTheme.accent)
+                Toggle("settings.use_low_power_battery", isOn: useLowPowerModeOnBatteryBinding)
+                    .tint(PhinTheme.accent)
+                Text("settings.use_low_power_battery.detail")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("settings.lid_closed")
+            }
+
+            Section {
                 Picker("settings.battery_floor_open", selection: batteryFloorBinding) {
                     ForEach(Array(stride(from: 10, through: 50, by: 5)), id: \.self) { percent in
                         Text(String(format: String(localized: "settings.battery_floor.percent_format"), percent))
@@ -45,6 +75,18 @@ struct PhinSettingsView: View {
                     }
                 }
 
+                Picker("settings.battery_floor_closed", selection: lidClosedBatteryFloorBinding) {
+                    ForEach([20, 30, 40, 50], id: \.self) { percent in
+                        Text(String(format: String(localized: "settings.battery_floor.percent_format"), percent))
+                            .tag(percent)
+                    }
+                }
+
+                Picker("settings.heat_closed", selection: lidClosedHeatLimitBinding) {
+                    Text("settings.heat.warm").tag(PhinHeatLimitChoice.warm)
+                    Text("settings.heat.hot").tag(PhinHeatLimitChoice.hot)
+                }
+
                 Picker("settings.general_cap", selection: capBinding) {
                     Text("settings.cap.4h").tag(PhinGeneralCapChoice.fourHours)
                     Text("settings.cap.8h").tag(PhinGeneralCapChoice.eightHours)
@@ -57,8 +99,24 @@ struct PhinSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+
+                Picker("settings.lid_closed_battery_cap", selection: lidClosedBatteryCapBinding) {
+                    Text("settings.cap.1h").tag(PhinLidClosedBatteryCapChoice.oneHour)
+                    Text("settings.cap.2h").tag(PhinLidClosedBatteryCapChoice.twoHours)
+                    Text("settings.cap.4h").tag(PhinLidClosedBatteryCapChoice.fourHours)
+                }
             } header: {
                 Text("settings.safety_limits")
+            }
+
+            Section {
+                Toggle("settings.let_agents_lid_closed", isOn: letAgentsUseLidClosedBinding)
+                    .tint(PhinTheme.accent)
+                Text("settings.let_agents_lid_closed.detail")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("settings.agent_requests")
             }
 
             #if DEBUG
@@ -118,6 +176,78 @@ struct PhinSettingsView: View {
             get: { model.lidOpenHeatLimit },
             set: { preference in
                 model.setLidOpenHeatLimitPreference(preference)
+            }
+        )
+    }
+
+    private var keepAwakeWithLidClosedBinding: Binding<Bool> {
+        Binding(
+            get: { model.keepAwakeWithLidClosed },
+            set: { enabled in
+                model.setKeepAwakeWithLidClosedPreference(enabled)
+            }
+        )
+    }
+
+    private var turnOffScreenAndLockBinding: Binding<Bool> {
+        Binding(
+            get: { model.turnOffScreenAndLock },
+            set: { enabled in
+                model.setTurnOffScreenAndLockPreference(enabled)
+            }
+        )
+    }
+
+    private var lidClosedOnlyWhenPluggedInBinding: Binding<Bool> {
+        Binding(
+            get: { model.lidClosedOnlyWhenPluggedIn },
+            set: { enabled in
+                model.setLidClosedOnlyWhenPluggedInPreference(enabled)
+            }
+        )
+    }
+
+    private var lidClosedBatteryFloorBinding: Binding<Int> {
+        Binding(
+            get: { model.lidClosedBatteryFloorPercent },
+            set: { percent in
+                model.setLidClosedBatteryFloorPreference(percent)
+            }
+        )
+    }
+
+    private var lidClosedHeatLimitBinding: Binding<PhinHeatLimitChoice> {
+        Binding(
+            get: { model.lidClosedHeatLimit },
+            set: { preference in
+                model.setLidClosedHeatLimitPreference(preference)
+            }
+        )
+    }
+
+    private var lidClosedBatteryCapBinding: Binding<PhinLidClosedBatteryCapChoice> {
+        Binding(
+            get: { model.lidClosedBatteryCapChoice },
+            set: { preference in
+                model.setLidClosedBatteryCapPreference(preference)
+            }
+        )
+    }
+
+    private var useLowPowerModeOnBatteryBinding: Binding<Bool> {
+        Binding(
+            get: { model.useLowPowerModeOnBattery },
+            set: { enabled in
+                model.setUseLowPowerModeOnBatteryPreference(enabled)
+            }
+        )
+    }
+
+    private var letAgentsUseLidClosedBinding: Binding<Bool> {
+        Binding(
+            get: { model.letAgentsUseLidClosed },
+            set: { enabled in
+                model.setLetAgentsUseLidClosedPreference(enabled)
             }
         )
     }

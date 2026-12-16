@@ -1,0 +1,32 @@
+{
+  "awake_false_samples": 19,
+  "awake_true_samples": 18,
+  "external_display_true_samples": 0,
+  "first_at": "2026-12-15T13:52:54Z",
+  "gaps_over_3s": [
+    {
+      "from": "2026-12-15T13:53:21Z",
+      "seconds": 58.0,
+      "to": "2026-12-15T13:54:19Z"
+    }
+  ],
+  "last_at": "2026-12-15T13:54:33Z",
+  "last_stop_reasons": [
+    "power_lost"
+  ],
+  "lid_closed_samples": 14,
+  "lid_open_samples": 23,
+  "locked_false_while_lid_closed": 0,
+  "locked_true_while_lid_closed": 14,
+  "max_gap_seconds": 58.0,
+  "override_false_while_lid_closed": 6,
+  "override_true_while_lid_closed": 8,
+  "pmset_lpm_0_after_reopen": 23,
+  "pmset_lpm_1_while_lid_closed": 0,
+  "power_sources": [
+    "battery",
+    "power"
+  ],
+  "samples": 38,
+  "status_error_samples": 1
+}

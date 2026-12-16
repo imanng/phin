@@ -1,0 +1,25 @@
+{
+  "awake_false_samples": 81,
+  "awake_true_samples": 27,
+  "external_display_true_samples": 36,
+  "first_at": "2026-12-15T13:54:50Z",
+  "gaps_over_3s": [],
+  "last_at": "2026-12-15T13:56:51Z",
+  "last_stop_reasons": [
+    "mac_slept"
+  ],
+  "lid_closed_samples": 30,
+  "lid_open_samples": 78,
+  "locked_false_while_lid_closed": 0,
+  "locked_true_while_lid_closed": 30,
+  "max_gap_seconds": 0,
+  "override_false_while_lid_closed": 28,
+  "override_true_while_lid_closed": 2,
+  "pmset_lpm_0_after_reopen": 77,
+  "pmset_lpm_1_while_lid_closed": 2,
+  "power_sources": [
+    "battery"
+  ],
+  "samples": 109,
+  "status_error_samples": 1
+}

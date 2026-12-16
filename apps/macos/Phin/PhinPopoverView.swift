@@ -143,7 +143,7 @@ private struct MenuOffPopoverView: View {
                     .foregroundStyle(.secondary)
             }
 
-            LidGuidanceRow(setupAction: {
+            LidGuidanceRow(model: model, setupAction: {
                 model.showLidClosedSetup()
             })
         }
@@ -367,7 +367,7 @@ private struct AwakePopoverView: View {
                 }
             }
 
-            LidGuidanceRow(setupAction: {
+            LidGuidanceRow(model: model, setupAction: {
                 model.showLidClosedSetup()
             })
 
@@ -420,22 +420,25 @@ private struct WarningCallout: View {
 }
 
 private struct LidGuidanceRow: View {
+    @ObservedObject var model: PhinAppModel
     var setupAction: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "laptopcomputer")
-                .foregroundStyle(.orange)
+            Image(systemName: model.lidGuidanceIsPositive ? "checkmark.circle.fill" : "laptopcomputer")
+                .foregroundStyle(model.lidGuidanceIsPositive ? .green : .orange)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text("menu.keep_lid_open")
+                Text(model.lidGuidanceTitle)
                     .font(.subheadline.weight(.medium))
-                Text("menu.lid_not_setup")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = model.lidGuidanceDetail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if let setupAction {
+            if model.showsLidSetupAction, let setupAction {
                 Spacer(minLength: 8)
                 Button("menu.lid_setup", action: setupAction)
                     .buttonStyle(.borderless)
@@ -446,6 +449,7 @@ private struct LidGuidanceRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

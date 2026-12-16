@@ -1,0 +1,514 @@
+=== fmt ===
+FMT_OK
+=== clippy ===
+    Checking phin-core v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-core)
+    Checking phin-ipc v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-ipc)
+    Checking phin-store v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-store)
+    Checking phin-ffi v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-ffi)
+    Checking phin-cli v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.40s
+CLIPPY_OK
+=== test ===
+   Compiling phin-core v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-core)
+   Compiling phin-ipc v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-ipc)
+   Compiling phin-store v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-store)
+   Compiling phin-ffi v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-ffi)
+   Compiling phin-cli v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+     Running unittests src/main.rs (target/debug/build/phin-cli/80bce16b85786bd9/out/phin-80bce16b85786bd9)
+
+running 4 tests
+test tests::bad_arguments_are_usage_errors ... ok
+test tests::duplicate_status_flags_are_usage_errors ... ok
+test tests::unexpected_argument_count_is_usage_error ... ok
+test tests::version_is_a_valid_command ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/status_command.rs (target/debug/build/phin-cli/e2c2d0633b462b66/out/status_command-e2c2d0633b462b66)
+
+running 6 tests
+test version_prints_the_embedded_cli_version ... ok
+test status_exits_five_when_the_socket_is_unavailable ... ok
+test status_json_prints_the_current_report ... ok
+test human_status_prints_the_same_idle_state_as_the_menu ... ok
+test status_watch_prints_the_initial_json_report_and_each_change ... ok
+test status_watch_prints_the_grace_and_final_idle_transitions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running unittests src/lib.rs (target/debug/build/phin-core/36313fca2135faf5/out/phin_core-36313fca2135faf5)
+
+running 80 tests
+test tests::a_closer_cap_suppresses_a_new_safety_warning_notification ... ok
+test tests::a_confirmed_override_is_required_before_the_menu_says_the_lid_can_close ... ok
+test tests::a_cap_stop_skips_grace_but_still_runs_the_end_action ... ok
+test tests::a_failed_lock_confirmation_releases_the_override_before_requesting_sleep ... ok
+test tests::a_cap_stop_suppresses_a_safety_warning_that_arrives_at_the_same_time ... ok
+test tests::a_heat_warning_ends_if_the_mac_cools_before_the_stop ... ok
+test tests::a_low_power_write_finishing_during_override_release_does_not_reopen_restore_work ... ok
+test tests::a_low_battery_warning_ends_when_power_or_charge_recovers ... ok
+test tests::a_missing_battery_temperature_reading_never_blocks_and_clears_its_warning ... ok
+test tests::a_real_sleep_ends_user_sessions_without_grace_or_an_end_action ... ok
+test tests::a_live_agent_session_within_its_limits_survives_a_real_sleep ... ok
+test tests::a_safety_stop_notification_is_issued_before_the_end_action ... ok
+test tests::a_sixty_second_warning_precedes_the_cap_and_the_cap_stops_without_grace ... ok
+test tests::a_stale_assertion_result_after_a_safety_stop_is_released ... ok
+test tests::a_user_low_power_mode_change_cancels_phins_restore_ownership ... ok
+test tests::an_agent_session_that_exited_or_exceeded_its_limits_does_not_survive_a_real_sleep ... ok
+test tests::an_explicit_lid_closed_request_is_unavailable_when_the_global_setting_is_off ... ok
+test tests::an_explicit_lid_closed_request_is_unavailable_when_the_helper_is_not_approved ... ok
+test tests::an_external_display_releases_phins_override_and_defers_to_macos ... ok
+test tests::an_idle_assertion_failure_does_not_claim_an_active_session ... ok
+test tests::an_inherited_lid_preference_falls_back_to_a_confirmed_lid_open_session ... ok
+test tests::an_override_confirmed_after_the_lid_closes_still_locks_and_turns_the_display_off ... ok
+test tests::an_until_deadline_crossing_midnight_keeps_the_matching_continuous_deadline ... ok
+test tests::battery_temperature_must_exceed_the_limit_for_three_minutes_then_warns_and_stops ... ok
+test tests::cap_safety_and_real_sleep_stops_log_their_reasons ... ok
+test tests::charger_only_mode_releases_and_sleeps_when_power_is_lost_while_closed ... ok
+test tests::clicked_stops_skip_grace_and_end_actions ... ok
+test tests::closing_the_lid_with_a_confirmed_override_locks_and_turns_the_display_off ... ok
+test tests::deadlines_follow_the_continuous_clock_across_a_sleep_time_jump ... ok
+test tests::grace_is_included_in_the_awake_period_cap ... ok
+test tests::heat_warns_right_away_without_the_helper_then_stops_if_it_persists ... ok
+test tests::keep_screen_off_never_creates_a_display_assertion ... ok
+test tests::lid_closed_battery_and_heat_limits_are_stricter_than_lid_open_limits ... ok
+test tests::lid_closed_on_battery_time_pauses_when_open_or_plugged_in ... ok
+test tests::lid_closed_safety_limits_warn_without_releasing_the_override_and_can_recover ... ok
+test tests::lock_screen_runs_at_natural_expiry_while_grace_keeps_the_mac_awake ... ok
+test tests::losing_a_required_reading_releases_the_override_but_keeps_an_inherited_lid_open_session ... ok
+test tests::losing_the_lid_reading_releases_the_override_immediately ... ok
+test tests::low_battery_warns_then_stops_without_grace ... ok
+test tests::low_power_mode_is_set_while_closed_on_battery_and_restored_when_the_condition_ends ... ok
+test tests::natural_expiry_holds_the_confirmed_power_effect_for_three_minutes_of_grace ... ok
+test tests::no_limit_is_available_on_power_but_battery_uses_the_twelve_hour_default ... ok
+test tests::opening_the_lid_after_the_closed_battery_budget_is_spent_still_stops ... ok
+test tests::overlapping_sessions_share_one_awake_period_and_assertion ... ok
+test tests::plugging_in_clears_a_no_limit_battery_cap_warning ... ok
+test tests::plus_thirty_and_refresh_are_clamped_at_the_awake_period_cap ... ok
+test tests::plus_thirty_does_not_add_a_timer_to_an_untimed_session ... ok
+test tests::plus_thirty_extends_a_timed_user_session ... ok
+test tests::recovery_after_a_reboot_ends_saved_sessions_and_lifts_the_pause ... ok
+test tests::releasing_for_an_external_display_does_not_cancel_lock_confirmation ... ok
+test tests::resume_lifts_the_automatic_request_pause ... ok
+test tests::safety_limits_are_configurable_and_low_power_mode_is_part_of_the_snapshot ... ok
+test tests::same_boot_recovery_does_not_reacquire_power_after_a_safety_stop_deadline_passed ... ok
+test tests::same_boot_recovery_does_not_restore_sessions_after_their_awake_budget_is_spent ... ok
+test tests::same_boot_recovery_preserves_lid_closed_on_battery_accounting ... ok
+test tests::same_boot_recovery_preserves_the_automatic_request_pause ... ok
+test tests::same_boot_recovery_preserves_the_remaining_safety_warning ... ok
+test tests::same_boot_recovery_reacquires_the_lid_override_for_a_saved_session ... ok
+test tests::same_boot_recovery_restores_grace_with_its_lid_override ... ok
+test tests::same_boot_recovery_restores_sessions_with_their_original_deadlines ... ok
+test tests::same_boot_recovery_restores_the_remaining_grace_period ... ok
+test tests::same_boot_recovery_revalidates_agent_process_identity ... ok
+test tests::same_boot_recovery_starts_a_safety_warning_for_a_newly_unsafe_fact ... ok
+test tests::settings_round_trip_as_one_value_and_are_visible_in_the_snapshot ... ok
+test tests::sleep_now_skips_grace_and_runs_after_releasing_the_power_effect ... ok
+test tests::sleep_while_closed_waits_for_the_override_release_attempt_to_finish ... ok
+test tests::stale_power_effect_results_are_released_after_a_stop ... ok
+test tests::starting_a_user_session_or_a_real_sleep_lifts_the_automatic_request_pause ... ok
+test tests::starting_during_grace_continues_the_same_awake_period_and_cap ... ok
+test tests::starting_is_refused_when_heat_or_battery_temperature_already_applies ... ok
+test tests::starting_is_refused_with_the_reason_when_the_battery_floor_already_applies ... ok
+test tests::starts_and_stops_emit_local_log_entries_with_reasons ... ok
+test tests::stop_keeping_awake_logs_each_session_with_the_user_stop_reason ... ok
+test tests::stop_keeping_awake_pauses_automatic_requests ... ok
+test tests::the_earliest_due_cap_or_safety_deadline_wins_after_a_missed_tick ... ok
+test tests::the_general_cap_defaults_to_twelve_hours ... ok
+test tests::the_last_session_ending_while_closed_restores_before_sleep_whatever_the_end_action ... ok
+test tests::the_lid_closed_preference_off_does_not_acquire_an_override ... ok
+test tests::untimed_user_sessions_have_no_own_deadline_and_do_not_expire ... ok
+test tests::user_sessions_hold_a_display_assertion_only_while_the_lid_is_open ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/phin-ffi/c7cc1fc23b0750ab/out/phin_ffi-c7cc1fc23b0750ab)
+
+running 5 tests
+test tests::exposes_the_core_version ... ok
+test tests::bridge_exposes_engine_commands_and_snapshots ... ok
+test tests::bridge_socket_server_serves_the_same_engine_instance ... ok
+test tests::bridge_restores_a_same_boot_session_from_the_store ... ok
+test tests::bridge_saves_settings_and_appends_start_and_stop_history ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running unittests src/bin/uniffi-bindgen.rs (target/debug/build/phin-ffi/feb468752453e727/out/phin_uniffi_bindgen-feb468752453e727)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/phin-ipc/800a7cc549479dd7/out/phin_ipc-800a7cc549479dd7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/client.rs (target/debug/build/phin-ipc/2f3e571aafc923f8/out/client-2f3e571aafc923f8)
+
+running 2 tests
+test request_status_returns_the_current_report ... ok
+test status_subscriber_reads_the_initial_report_and_later_changes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/json_rpc.rs (target/debug/build/phin-ipc/f6fbf9be6c9744c6/out/json_rpc-f6fbf9be6c9744c6)
+
+running 4 tests
+test malformed_json_returns_a_json_rpc_parse_error ... ok
+test an_unknown_method_returns_a_json_rpc_method_not_found_error ... ok
+test status_subscribe_returns_an_initial_subscription_response ... ok
+test status_get_returns_the_status_report_as_json_rpc_result ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/socket_path.rs (target/debug/build/phin-ipc/9ecf3abe164c9b5e/out/socket_path-9ecf3abe164c9b5e)
+
+running 2 tests
+test a_long_home_path_falls_back_to_a_short_private_runtime_path ... ok
+test application_support_is_used_when_the_socket_path_fits ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/socket_server.rs (target/debug/build/phin-ipc/e4991dd125cbf41c/out/socket_server-e4991dd125cbf41c)
+
+running 3 tests
+test server_rejects_a_socket_directory_owned_by_another_user ... ok
+test server_creates_a_private_socket_and_answers_status_get ... ok
+test status_subscribe_streams_a_notification_when_the_engine_changes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/status_golden.rs (target/debug/build/phin-ipc/6108a09be6c89499/out/status_golden-6108a09be6c89499)
+
+running 18 tests
+test a_lid_fallback_reports_the_blocker_reason_and_detail ... ok
+test an_active_lid_override_is_reported_in_json_and_human_status ... ok
+test a_real_sleep_stop_uses_the_spec_json_reason ... ok
+test active_status_json_and_human_output_match_goldens ... ok
+test battery_stop_is_reported_as_last_stop_without_grace ... ok
+test an_external_display_is_reported_in_status_json ... ok
+test battery_warning_json_shape_and_human_output_match_goldens ... ok
+test cap_warning_json_shape_and_human_output_match_goldens ... ok
+test grace_status_json_shape_and_human_output_match_goldens ... ok
+test heat_and_battery_temperature_warnings_use_their_reason_copy ... ok
+test human_time_left_rounds_subminute_time_up_to_one_minute ... ok
+test idle_human_status_matches_golden ... ok
+test idle_status_json_matches_golden ... ok
+test starting_human_status_matches_golden ... ok
+test status_end_time_formats_leap_day_correctly ... ok
+test stop_keeping_awake_reports_the_automatic_request_pause ... ok
+test untimed_status_json_shape_and_human_output_match_goldens ... ok
+test capped_untimed_human_output_uses_the_latest_stop_copy ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/phin-store/31a52d0ca93b3716/out/phin_store-31a52d0ca93b3716)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/store_files.rs (target/debug/build/phin-store/a91e73dbea640880/out/store_files-a91e73dbea640880)
+
+running 8 tests
+test the_boot_session_uuid_is_available_for_same_boot_recovery ... ok
+test slice11_settings_files_load_with_slice12_defaults ... ok
+test invalid_slice12_settings_are_rejected ... ok
+test sessions_are_versioned_and_round_tripped_with_their_boot_identity ... ok
+test settings_are_versioned_validated_and_round_tripped_atomically ... ok
+test history_is_jsonl_and_prunes_entries_older_than_seven_days ... ok
+test store_files_are_private_and_do_not_leave_temporary_files ... ok
+test history_is_capped_at_one_megabyte_and_keeps_the_newest_entries ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+   Doc-tests phin_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests phin_ffi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests phin_ipc
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests phin_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TEST_OK
+=== cargo build ===
+   Compiling phin-ffi v0.1.0 (/Users/niko/orca/workspaces/phin/cunner/crates/phin-ffi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+CARGO_BUILD_OK
+=== xcodegen ===
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+Generated UniFFI bindings in /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI and staged the debug CLI
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj
+Generated /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj
+XCODEGEN_OK
+=== macos build ===
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+Generated UniFFI bindings in /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI and staged the debug CLI
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj
+Generated /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj -scheme Phin -configuration Debug -destination platform=macOS,arch=arm64 -derivedDataPath /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData CODE_SIGNING_ALLOWED=NO build
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'Phin' in project 'Phin'
+        ➜ Explicit dependency on target 'PhinHelper' in project 'Phin'
+    Target 'PhinHelper' in project 'Phin' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/Resources/Localizable.xcstrings
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 6d33927c8d604a565c105f36882be946
+Build description path: /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/XCBuildData/6d33927c8d604a565c105f36882be946.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+SwiftDriver Phin normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Phin -Onone @/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -I /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI/include -F /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_const_extract_protocols.json -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-generated-files.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-own-target-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-all-target-headers.hmap -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-project-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources-normal/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-Swift.h -working-directory /Users/niko/orca/workspaces/phin/cunner/apps/macos -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/phin_ffiFFI-EJGRH4J69QLOH52UZ309LK6H1.pcm
+
+SwiftCompile normal arm64 Compiling\ PhinPopoverView.swift,\ PhinSettingsView.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinPopoverView.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinSettingsView.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinPopoverView.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PhinPopoverView.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinSettingsView.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PhinSettingsView.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Phin (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+
+
+SwiftCompile normal arm64 Compiling\ PowerHelperProtocol.swift,\ PowerOverrideGrantController.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/PowerHelperProtocol.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerOverrideGrantController.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/PowerHelperProtocol.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerHelperProtocol.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerOverrideGrantController.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerOverrideGrantController.swift
+
+SwiftCompile normal arm64 Compiling\ SystemFacts.swift,\ WelcomePopoverView.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/SystemFacts.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/WelcomePopoverView.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/SystemFacts.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile SystemFacts.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/WelcomePopoverView.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile WelcomePopoverView.swift
+
+SwiftCompile normal arm64 Compiling\ PowerHelperConstants.swift,\ PowerHelperCoordinator.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/PowerHelperConstants.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerHelperCoordinator.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/PowerHelperConstants.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerHelperConstants.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerHelperCoordinator.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerHelperCoordinator.swift
+
+SwiftCompile normal arm64 Compiling\ phin_ffi.swift,\ GeneratedStringSymbols_Localizable.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI/phin_ffi.swift /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources/GeneratedStringSymbols_Localizable.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI/phin_ffi.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile phin_ffi.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources/GeneratedStringSymbols_Localizable.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile GeneratedStringSymbols_Localizable.swift
+
+SwiftCompile normal arm64 Compiling\ PowerAssertions.swift,\ PowerHelperClient.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerAssertions.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerHelperClient.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerAssertions.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerAssertions.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PowerHelperClient.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PowerHelperClient.swift
+
+SwiftCompile normal arm64 Compiling\ CodeSigning.swift,\ ContinuousClock.swift,\ MenuBarGlyph.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/CodeSigning.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/ContinuousClock.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/MenuBarGlyph.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/SharedPowerHelper/CodeSigning.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile CodeSigning.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/ContinuousClock.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile ContinuousClock.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/MenuBarGlyph.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile MenuBarGlyph.swift
+
+SwiftCompile normal arm64 Compiling\ SafetyNotifications.swift,\ ScreenActions.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/SafetyNotifications.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/ScreenActions.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/SafetyNotifications.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile SafetyNotifications.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/ScreenActions.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile ScreenActions.swift
+
+SwiftCompile normal arm64 Compiling\ PhinTheme.swift,\ PlatformFactMonitor.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinTheme.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PlatformFactMonitor.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinTheme.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PhinTheme.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PlatformFactMonitor.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PlatformFactMonitor.swift
+
+SwiftCompile normal arm64 Compiling\ PhinApp.swift,\ PhinAppModel.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinApp.swift /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinAppModel.swift (in target 'Phin' from project 'Phin')
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinApp.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PhinApp.swift
+
+SwiftCompile normal arm64 /Users/niko/orca/workspaces/phin/cunner/apps/macos/Phin/PhinAppModel.swift (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-SwiftPerFileCompile PhinAppModel.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling PowerHelperProtocol.swift, PowerOverrideGrantController.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PowerAssertions.swift, PowerHelperClient.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling CodeSigning.swift, ContinuousClock.swift, MenuBarGlyph.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PowerHelperConstants.swift, PowerHelperCoordinator.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SafetyNotifications.swift, ScreenActions.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PhinTheme.swift, PlatformFactMonitor.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Phin (in target 'Phin' from project 'Phin')
+
+SwiftDriver\ Compilation\ Requirements Phin normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Phin -Onone @/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -I /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI/include -F /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_const_extract_protocols.json -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-generated-files.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-own-target-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-all-target-headers.hmap -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-project-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources-normal/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-Swift.h -working-directory /Users/niko/orca/workspaces/phin/cunner/apps/macos -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftsourceinfo (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftsourceinfo /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.swiftmodule/arm64-apple-macos.abi.json /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.abi.json (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.abi.json /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.swiftmodule/arm64-apple-macos.abi.json
+
+SwiftDriverJobDiscovery normal arm64 Compiling SystemFacts.swift, WelcomePopoverView.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PhinPopoverView.swift, PhinSettingsView.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling PhinApp.swift, PhinAppModel.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriverJobDiscovery normal arm64 Compiling phin_ffi.swift, GeneratedStringSymbols_Localizable.swift (in target 'Phin' from project 'Phin')
+
+SwiftDriver\ Compilation Phin normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Phin -Onone @/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.SwiftFileList -DDEBUG -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -I /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/UniFFI/include -F /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_const_extract_protocols.json -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-generated-files.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-own-target-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-all-target-headers.hmap -Xcc -iquote -Xcc /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-project-headers.hmap -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/include -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources-normal/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources/arm64 -Xcc -I/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin-Swift.h -working-directory /Users/niko/orca/workspaces/phin/cunner/apps/macos -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin.debug.dylib normal (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos14.0 -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -L/Users/niko/orca/workspaces/phin/cunner/target/debug -F/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -filelist /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.LinkFileList -install_name @rpath/Phin.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/../Frameworks -Xlinker -object_path_lto -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.swiftmodule -lphin_ffi -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -framework IOKit -framework Security -framework ServiceManagement -o /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-ExecutorLinkFileList-normal-arm64.txt (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    construct-stub-executor-link-file-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'Phin' from project 'Phin')
+
+Ld /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin normal (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos14.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -L/Users/niko/orca/workspaces/phin/cunner/target/debug -F/Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/../Frameworks -rdynamic -Xlinker -no_deduplicate -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin-ExecutorLinkFileList-normal-arm64.txt /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin.debug.dylib -o /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin
+
+Copy /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Helpers/phin /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/bin/phin (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -remove-static-executable /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/bin/phin /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Helpers
+
+Copy /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Library/LaunchDaemons/dev.anng.phin.helper.plist /Users/niko/orca/workspaces/phin/cunner/apps/macos/LaunchDaemons/dev.anng.phin.helper.plist (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -remove-static-executable /Users/niko/orca/workspaces/phin/cunner/apps/macos/LaunchDaemons/dev.anng.phin.helper.plist /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Library/LaunchDaemons
+
+ExtractAppIntentsMetadata (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Phin --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk --xcode-version 27C47 --platform-family macOS --deployment-target 14.0 --bundle-identifier dev.anng.phin --output /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Resources --target-triple arm64-apple-macos14.0 --binary-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin --dependency-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin_dependency_info.dat --stringsdata-file /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.SwiftFileList --metadata-file-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin.DependencyMetadataFileList --static-metadata-file-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Phin.DependencyStaticMetadataFileList --swift-const-vals-list /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/Objects-normal/arm64/Phin.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-16 10:19:41.916 appintentsmetadataprocessor[54390:4396626] Starting App Intents metadata extraction
+2026-12-16 10:19:41.922 appintentsmetadataprocessor[54390:4396626] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+CopySwiftLibs /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/MacOS/Phin.debug.dylib --scan-folder /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Frameworks --scan-folder /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/PlugIns --scan-folder /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Library/SystemExtensions --scan-folder /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Extensions --scan-folder /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk/System/Library/Frameworks/IOKit.framework --scan-folder /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk/System/Library/Frameworks/Security.framework --scan-folder /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk/System/Library/Frameworks/ServiceManagement.framework --platform macosx --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/Phin.build/Debug/Phin.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Info.plist /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/Phin-Info.plist (in target 'Phin' from project 'Phin')
+    cd /Users/niko/orca/workspaces/phin/cunner/apps/macos
+    builtin-infoPlistUtility /Users/niko/orca/workspaces/phin/cunner/apps/macos/Generated/Phin-Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/PkgInfo -expandbuildsettings -platform macosx -o /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug/Phin.app/Contents/Info.plist
+
+PruneExplicitPrecompiledModules /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+
+Built Phin (Debug). Products are under /Users/niko/orca/workspaces/phin/cunner/.build/DerivedData/Build/Products/Debug
+MACOS_BUILD_OK

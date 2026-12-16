@@ -9,6 +9,8 @@ final class PowerOverrideGrantController: @unchecked Sendable {
     private var renewalTimer: DispatchSourceTimer?
     private var renewalFailure: NSDictionary?
 
+    var onRenewalFailure: (@Sendable (String) -> Void)?
+
     init() {}
 
     deinit {
@@ -37,9 +39,9 @@ final class PowerOverrideGrantController: @unchecked Sendable {
             renewalTimer = nil
             guard let grantID else {
                 completion([
-                    "ok": false,
+                    "ok": true,
                     "operation": "release",
-                    "detail": "no active override grant",
+                    "detail": "no active override grant; already released",
                     "at": ISO8601DateFormatter().string(from: Date())
                 ])
                 return
@@ -67,6 +69,15 @@ final class PowerOverrideGrantController: @unchecked Sendable {
             }
             let result = client.call(operation: "set_battery_low_power_mode", timeout: 10) { proxy, done in
                 proxy.setBatteryLowPowerMode(enabled: enabled, grantID: grantID, reply: done)
+            }
+            completion(result)
+        }
+    }
+
+    func sleepNow(completion: @escaping Completion) {
+        queue.async { [self] in
+            let result = client.call(operation: "sleep_now", timeout: 5) { proxy, done in
+                proxy.sleepNow(reply: done)
             }
             completion(result)
         }
@@ -110,6 +121,8 @@ final class PowerOverrideGrantController: @unchecked Sendable {
             renewalFailure = result
             renewalTimer?.cancel()
             renewalTimer = nil
+            let detail = result["detail"] as? String ?? "override grant renewal failed"
+            onRenewalFailure?(detail)
         }
     }
 }

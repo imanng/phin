@@ -1,0 +1,48 @@
+## positive close
+2026-12-15T13:48:38Z lid=open external=False override=True locked=False disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:48:39Z lid=open external=False override=True locked=False disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:48:40Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:48:41Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:48:42Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:48:43Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+
+## positive reopen
+2026-12-15T13:49:26Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:49:27Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:49:28Z lid=open external=False override=True locked=True disablesleep=1 pmset_lpm=0 status_lpm=True awake=True stop=None
+2026-12-15T13:49:29Z lid=open external=False override=True locked=True disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:49:30Z lid=open external=False override=True locked=True disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:49:32Z lid=open external=False override=True locked=False disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+
+## end-of-session restore
+2026-12-15T13:50:39Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:50:40Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=1 status_lpm=True awake=True stop=None
+2026-12-15T13:50:41Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=timer
+2026-12-15T13:50:42Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=timer
+2026-12-15T13:50:43Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=timer
+2026-12-15T13:50:44Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=timer
+
+## power-loss restore
+2026-12-15T13:53:13Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:53:14Z lid=closed external=False override=True locked=True disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-15T13:53:15Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=power_lost
+2026-12-15T13:53:16Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=power_lost
+2026-12-15T13:53:17Z lid=closed external=False override=False locked=True disablesleep=0 pmset_lpm=0 status_lpm=False awake=False stop=power_lost
+
+## external redrill release
+2026-12-16T02:50:49Z lid=open external=False override=True locked=False disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:50:51Z lid=open external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:50:52Z lid=open external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:50:53Z lid=open external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+
+## external redrill closed
+2026-12-16T02:51:08Z lid=closed external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:09Z lid=closed external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:10Z lid=closed external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:12Z lid=closed external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:13Z lid=closed external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+
+## external redrill disconnect/reacquire
+2026-12-16T02:51:56Z lid=open external=True override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:57Z lid=open external=False override=False locked=False disablesleep=0 pmset_lpm=0 status_lpm=False awake=True stop=None
+2026-12-16T02:51:58Z lid=open external=False override=True locked=False disablesleep=1 pmset_lpm=0 status_lpm=False awake=True stop=None

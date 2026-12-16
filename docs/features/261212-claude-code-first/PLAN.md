@@ -245,14 +245,14 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** close and open the lid, plug and unplug the charger, and connect an external display.
 
-- [ ] Eligibility is checked as in [design spec §6.4](../261206-idea-and-design/phin-design-spec.md#64-lid-closed-mode-macos), step 1. The menu says "You can close the lid" only after the helper confirms the override. Otherwise it says "Keep the lid open", with the reason and an action when one exists.
-- [ ] When the lid closes, the app locks the Mac and confirms the lock. If it can't confirm, the override is released and the Mac sleeps. The built-in display turns off.
-- [ ] With an external display connected, Phin releases its override and macOS handles the lid.
-- [ ] With charger-only mode on, losing power with the lid closed restores normal sleep and then requests sleep.
-- [ ] The lid-closed limits apply: a 30% battery floor, Warm, and at most 4 hours of lid-closed time on battery. Opening the lid or plugging in pauses the 4-hour count.
-- [ ] With the lid closed on battery, Low Power Mode turns on. Afterwards, Phin turns it off only if it still has the value Phin set.
-- [ ] When the last session ends with the lid closed and no external display, the settings are restored and the Mac sleeps, whatever the end action.
-- [ ] Engine tests show that an inherited lid preference falls back to a confirmed lid-open session, and that an explicit lid-closed request comes back as unavailable.
+- [x] Eligibility is checked as in [design spec §6.4](../261206-idea-and-design/phin-design-spec.md#64-lid-closed-mode-macos), step 1. The menu says "You can close the lid" only after the helper confirms the override. Otherwise it says "Keep the lid open", with the reason and an action when one exists.
+- [x] When the lid closes, the app locks the Mac and confirms the lock. If it can't confirm, the override is released and the Mac sleeps. The built-in display turns off.
+- [x] With an external display connected, Phin releases its override and macOS handles the lid.
+- [x] With charger-only mode on, losing power with the lid closed restores normal sleep and then requests sleep.
+- [x] The lid-closed limits apply: a 30% battery floor, Warm, and at most 4 hours of lid-closed time on battery. Opening the lid or plugging in pauses the 4-hour count.
+- [x] With the lid closed on battery, Low Power Mode turns on. Afterwards, Phin turns it off only if it still has the value Phin set.
+- [x] When the last session ends with the lid closed and no external display, the settings are restored and the Mac sleeps, whatever the end action.
+- [x] Engine tests show that an inherited lid preference falls back to a confirmed lid-open session, and that an explicit lid-closed request comes back as unavailable.
 
 ### 13 · Self-test, tested versions, and update checks
 

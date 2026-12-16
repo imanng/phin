@@ -1,6 +1,6 @@
 use phin_core::{
-    EndAction, EngineSettings, EngineTime, LogEntry, LogEventKind, PersistentEngineState,
-    PersistentSession, SessionOwner, StopReason, ThermalState,
+    EndAction, EngineSettings, EngineTime, LidModeRequest, LogEntry, LogEventKind,
+    PersistentEngineState, PersistentSession, SessionOwner, StopReason, ThermalState,
 };
 use phin_store::PhinStore;
 use std::fs;
@@ -26,6 +26,7 @@ fn settings_are_versioned_validated_and_round_tripped_atomically() {
         lid_open_battery_floor_percent: 30,
         lid_open_heat_limit: ThermalState::Fair,
         battery_temperature_limit_hundredths_celsius: 4_000,
+        ..EngineSettings::default()
     };
 
     store.save_settings(settings).unwrap();
@@ -53,6 +54,53 @@ fn settings_are_versioned_validated_and_round_tripped_atomically() {
 }
 
 #[test]
+fn slice11_settings_files_load_with_slice12_defaults() {
+    let root = test_root("settings-migration");
+    let store = PhinStore::open(&root).unwrap();
+    fs::write(
+        root.join("settings.json"),
+        r#"{"version":1,"end_action":"lock_screen","general_cap_seconds":28800,"keep_screen_on":false,"lid_open_battery_floor_percent":30,"lid_open_heat_limit":"fair","battery_temperature_limit_hundredths_celsius":4000}"#,
+    )
+    .unwrap();
+
+    let settings = store.load_settings().unwrap();
+
+    assert_eq!(settings.end_action, EndAction::LockScreen);
+    assert!(!settings.keep_screen_on);
+    assert!(settings.keep_awake_with_lid_closed);
+    assert!(settings.turn_off_screen_and_lock);
+    assert!(!settings.lid_closed_only_when_plugged_in);
+    assert_eq!(settings.lid_closed_battery_floor_percent, 30);
+    assert_eq!(settings.lid_closed_heat_limit, ThermalState::Fair);
+    assert_eq!(settings.lid_closed_on_battery_cap_seconds, Some(14_400));
+    assert!(settings.use_low_power_mode_on_battery);
+    assert!(settings.let_agents_use_lid_closed);
+
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn invalid_slice12_settings_are_rejected() {
+    let root = test_root("settings-validation");
+    let store = PhinStore::open(&root).unwrap();
+    fs::write(
+        root.join("settings.json"),
+        r#"{"version":1,"end_action":"sleep_as_usual","general_cap_seconds":43200,"keep_screen_on":true,"lid_open_battery_floor_percent":20,"lid_open_heat_limit":"serious","battery_temperature_limit_hundredths_celsius":4500,"keep_awake_with_lid_closed":true,"turn_off_screen_and_lock":true,"lid_closed_only_when_plugged_in":false,"lid_closed_battery_floor_percent":15,"lid_closed_heat_limit":"fair","lid_closed_on_battery_cap_seconds":14400,"use_low_power_mode_on_battery":true,"let_agents_use_lid_closed":true}"#,
+    )
+    .unwrap();
+    assert_eq!(store.load_settings().unwrap(), EngineSettings::default());
+
+    fs::write(
+        root.join("settings.json"),
+        r#"{"version":1,"end_action":"sleep_as_usual","general_cap_seconds":43200,"keep_screen_on":true,"lid_open_battery_floor_percent":20,"lid_open_heat_limit":"serious","battery_temperature_limit_hundredths_celsius":4500,"keep_awake_with_lid_closed":true,"turn_off_screen_and_lock":true,"lid_closed_only_when_plugged_in":false,"lid_closed_battery_floor_percent":30,"lid_closed_heat_limit":"critical","lid_closed_on_battery_cap_seconds":14400,"use_low_power_mode_on_battery":true,"let_agents_use_lid_closed":true}"#,
+    )
+    .unwrap();
+    assert_eq!(store.load_settings().unwrap(), EngineSettings::default());
+
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn sessions_are_versioned_and_round_tripped_with_their_boot_identity() {
     let root = test_root("sessions");
     let mut store = PhinStore::open(&root).unwrap();
@@ -68,6 +116,7 @@ fn sessions_are_versioned_and_round_tripped_with_their_boot_identity() {
             started_at: at,
             ends_at: Some(at.after_seconds(3_600)),
             keeps_display_on: true,
+            requested_lid_mode: LidModeRequest::Inherit,
         }],
         awake_period_started_at: Some(at),
         grace_ends_at: None,
@@ -79,6 +128,9 @@ fn sessions_are_versioned_and_round_tripped_with_their_boot_identity() {
         heat_warning_started_at: None,
         battery_temperature_since: None,
         battery_temperature_warning_started_at: None,
+        grace_needs_lid_override: false,
+        lid_closed_on_battery_elapsed_ms: 0,
+        lid_closed_on_battery_accounted_at_continuous_ms: None,
     };
 
     store.save_sessions("boot-a", &state).unwrap();
@@ -184,6 +236,9 @@ fn empty_state() -> PersistentEngineState {
         heat_warning_started_at: None,
         battery_temperature_since: None,
         battery_temperature_warning_started_at: None,
+        grace_needs_lid_override: false,
+        lid_closed_on_battery_elapsed_ms: 0,
+        lid_closed_on_battery_accounted_at_continuous_ms: None,
     }
 }
 

@@ -1,0 +1,50 @@
+2026-12-15T13:45:49Z	preflight.power_source	battery
+2026-12-15T13:45:49Z	preflight.battery_percent	(id=23461987)
+2026-12-15T13:45:49Z	preflight.disablesleep	0
+2026-12-15T13:45:49Z	preflight.lowpowermode	0
+2026-12-15T13:45:54Z	02-baseline-normal-sleep.app_pid	19703
+2026-12-15T13:45:55Z	baseline.initial_override	off
+2026-12-15T13:45:55Z	baseline.initial_disablesleep	0
+2026-12-15T13:46:02Z	02-baseline-normal-sleep.marker	baseline close requested
+2026-12-15T13:47:21Z	02-baseline-normal-sleep.marker	baseline reopened and user returned
+2026-12-15T13:48:03Z	baseline.user_saw_sleep	no
+2026-12-15T13:48:08Z	02-baseline-normal-sleep.disablesleep_after_stop	0
+2026-12-15T13:48:08Z	02-baseline-normal-sleep.lowpowermode_after_stop	0
+2026-12-15T13:48:15Z	03-positive-lid-closed-battery.app_pid	21287
+2026-12-15T13:48:16Z	positive.override_acquired	yes
+2026-12-15T13:48:16Z	positive.initial_disablesleep	1
+2026-12-15T13:48:16Z	positive.initial_lowpowermode	0
+2026-12-15T13:48:33Z	03-positive-lid-closed-battery.marker	positive close requested
+2026-12-15T13:48:39Z	03-positive-lid-closed-battery.marker	positive lid closed detected
+2026-12-15T13:49:24Z	03-positive-lid-closed-battery.marker	positive open requested
+2026-12-15T13:49:28Z	03-positive-lid-closed-battery.marker	positive lid open detected
+2026-12-15T13:49:34Z	03-positive-lid-closed-battery.marker	positive user returned
+2026-12-15T13:49:49Z	positive.user_saw_locked_awake_mac	yes
+2026-12-15T13:49:53Z	03-positive-lid-closed-battery.disablesleep_after_stop	0
+2026-12-15T13:49:53Z	03-positive-lid-closed-battery.lowpowermode_after_stop	0
+2026-12-15T13:49:59Z	04-end-of-session-sleep.app_pid	23332
+2026-12-15T13:50:00Z	end.override_acquired	yes
+2026-12-15T13:50:03Z	04-end-of-session-sleep.marker	end close requested
+2026-12-15T13:52:15Z	04-end-of-session-sleep.marker	end user returned after wake
+2026-12-15T13:52:37Z	end.user_saw_sleep	yes
+2026-12-15T13:52:42Z	04-end-of-session-sleep.disablesleep_after_stop	0
+2026-12-15T13:52:42Z	04-end-of-session-sleep.lowpowermode_after_stop	0
+2026-12-15T13:52:54Z	05-charger-only-power-loss.app_pid	25427
+2026-12-15T13:52:54Z	charger.override_acquired	yes
+2026-12-15T13:53:04Z	05-charger-only-power-loss.marker	charger close requested
+2026-12-15T13:54:22Z	05-charger-only-power-loss.marker	charger user returned after wake
+2026-12-15T13:54:33Z	charger.user_saw_sleep	yes
+2026-12-15T13:54:38Z	05-charger-only-power-loss.disablesleep_after_stop	0
+2026-12-15T13:54:38Z	05-charger-only-power-loss.lowpowermode_after_stop	0
+2026-12-15T13:54:50Z	06-external-display-handoff.app_pid	26616
+2026-12-15T13:54:50Z	display.initial_override	yes
+2026-12-15T13:55:04Z	06-external-display-handoff.marker	external display detected and override released
+2026-12-15T13:55:04Z	display.release_detected	yes
+2026-12-15T13:55:34Z	display.user_saw_macos_clamshell_active	no
+2026-12-15T13:55:34Z	06-external-display-handoff.marker	external display observation complete
+2026-12-15T13:56:49Z	display.reacquire_detected	no
+2026-12-15T13:56:56Z	06-external-display-handoff.disablesleep_after_stop	0
+2026-12-15T13:56:56Z	06-external-display-handoff.lowpowermode_after_stop	0
+2026-12-15T13:57:03Z	final.disablesleep	0
+2026-12-15T13:57:03Z	final.lowpowermode	0
+2026-12-15T13:57:03Z	final.user_reported_anomaly	no

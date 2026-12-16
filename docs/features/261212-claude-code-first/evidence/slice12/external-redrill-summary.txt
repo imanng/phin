@@ -1,0 +1,11 @@
+run_root=/tmp/phin-slice12-external-redrill.7beDI7
+completed_at=2026-12-16T02:52:02Z
+2026-12-16T02:50:34Z	initial_override	yes
+2026-12-16T02:50:34Z	initial_disablesleep	1
+2026-12-16T02:50:53Z	release_on_display_connect	yes
+2026-12-16T02:51:46Z	user_saw_external_clamshell	yes
+2026-12-16T02:51:58Z	reacquire_after_disconnect	yes
+2026-12-16T02:51:59Z	final_disablesleep	1
+2026-12-16T02:51:59Z	final_lowpowermode	0
+2026-12-16T02:52:02Z	after_stop_disablesleep	0
+2026-12-16T02:52:02Z	after_stop_lowpowermode	0

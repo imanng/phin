@@ -535,7 +535,7 @@ flowchart LR
 | Lid state | Validate IOPMrootDomain notifications and `AppleClamshellState` initial reading in M0 (the reading works without root on macOS 27.2.1) | no | event |
 | Screen lock | Self-lock with the private `SACLockScreenImmediate` (login framework), confirmed with `CGSessionCopyCurrentDictionary` (`CGSSessionScreenIsLocked`); verify both in M0. Fallback: read the delay with `sysadminctl -screenLock status` (works without admin on macOS 27.2.1) | no | event |
 | Real sleep | `IORegisterForSystemPower` sleep and wake notifications; deadlines on `mach_continuous_time` | no | event |
-| External display | `CGGetActiveDisplayList` + `CGDisplayIsBuiltin`; `CGDisplayRegisterReconfigurationCallback` | no | event |
+| External display | `CGGetOnlineDisplayList` + `CGDisplayIsBuiltin`; `CGDisplayRegisterReconfigurationCallback`. Online displays are required because the active-display list can briefly omit the external display during the clamshell transition. | no | event |
 | Display off | `pmset displaysleepnow` | no | — |
 | Battery % and power source | `IOPSCopyPowerSourcesInfo` + `IOPSNotificationCreateRunLoopSource` | no | event |
 | Battery temperature (optional) | IORegistry `AppleSmartBatteryPack` → `BatteryData` → `Temperature` on macOS 27 (hundredths of °C: 3529 is 35.3 °C); `AppleSmartBattery` → `Temperature` on earlier versions | no | 60 s, only during a session |

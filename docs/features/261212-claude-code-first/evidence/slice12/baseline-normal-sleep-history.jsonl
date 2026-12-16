@@ -1,0 +1,2 @@
+{"at_unix_ms":1797342354861,"kind":"session_started","session_id":"user-1","owner":"user","reason":null,"detail":null,"ends_at_unix_ms":1797342954861}
+{"at_unix_ms":1797342437638,"kind":"session_stopped","session_id":"user-1","owner":"user","reason":"mac_slept","detail":"your Mac went to sleep","ends_at_unix_ms":1797342954861}

@@ -1,0 +1,2 @@
+{"at_unix_ms":1797342599976,"kind":"session_started","session_id":"user-1","owner":"user","reason":null,"detail":null,"ends_at_unix_ms":1797342639976}
+{"at_unix_ms":1797342640446,"kind":"session_stopped","session_id":"user-1","owner":"user","reason":"timer","detail":"the session timer ended","ends_at_unix_ms":1797342639976}

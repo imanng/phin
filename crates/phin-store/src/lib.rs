@@ -224,6 +224,15 @@ fn settings_are_valid(settings: &EngineSettings) -> bool {
         && (10..=50).contains(&settings.lid_open_battery_floor_percent)
         && settings.lid_open_heat_limit != phin_core::ThermalState::Nominal
         && (4_000..=5_000).contains(&settings.battery_temperature_limit_hundredths_celsius)
+        && (20..=50).contains(&settings.lid_closed_battery_floor_percent)
+        && matches!(
+            settings.lid_closed_heat_limit,
+            phin_core::ThermalState::Fair | phin_core::ThermalState::Serious
+        )
+        && matches!(
+            settings.lid_closed_on_battery_cap_seconds,
+            Some(3_600 | 7_200 | 14_400)
+        )
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> io::Result<()> {

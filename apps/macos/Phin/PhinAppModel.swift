@@ -66,6 +66,25 @@ enum PhinGeneralCapChoice: String, CaseIterable, Identifiable {
     }
 }
 
+enum PhinLidClosedBatteryCapChoice: String, CaseIterable, Identifiable {
+    case oneHour = "1h"
+    case twoHours = "2h"
+    case fourHours = "4h"
+
+    var id: String { rawValue }
+
+    var seconds: UInt64 {
+        switch self {
+        case .oneHour:
+            3_600
+        case .twoHours:
+            7_200
+        case .fourHours:
+            14_400
+        }
+    }
+}
+
 enum PhinHeatLimitChoice: String, CaseIterable, Identifiable {
     case warm = "fair"
     case hot = "serious"
@@ -99,11 +118,11 @@ final class PhinAppModel: ObservableObject {
 
     private let engine: PhinEngineBridge
     private let powerHelperCoordinator = PowerHelperCoordinator()
+    private let powerOverrideGrantController = PowerOverrideGrantController()
     private var timer: Timer?
     private var factMonitor: PlatformFactMonitor?
     private var lastContinuousClockMs: UInt64?
     private var lastAbsoluteClockMs: UInt64?
-    private var lastLidClosed: Bool?
     private var lastBatteryTemperatureSampleContinuousMs: UInt64?
     #if DEBUG
     private var lastDebugFactsSignature: String?
@@ -116,6 +135,11 @@ final class PhinAppModel: ObservableObject {
         lastContinuousClockMs = initialContinuousNowMs
         lastAbsoluteClockMs = AbsoluteClock.nowMilliseconds()
         snapshot = engine.snapshot()
+        powerOverrideGrantController.onRenewalFailure = { [weak self] detail in
+            Task { @MainActor in
+                self?.powerOverrideRenewalFailed(detail)
+            }
+        }
         configureEngineSettings()
         publishPlatformFacts()
         execute(engine.restoreSavedState(at: currentEngineTime()))
@@ -179,6 +203,7 @@ final class PhinAppModel: ObservableObject {
         powerHelperVersion = helperSnapshot.helperVersion
         powerHelperDetail = helperSnapshot.detail
         powerHelperError = helperSnapshot.error
+        publishPlatformFacts()
     }
 
     private func applyPowerHelperResult(_ result: PowerHelperReconcileResult) {
@@ -188,6 +213,12 @@ final class PhinAppModel: ObservableObject {
         powerHelperDetail = result.detail
         powerHelperError = result.error
         powerHelperReplacementRequiredApproval = result.replacementRequiredApproval
+        publishPlatformFacts()
+    }
+
+    private func powerOverrideRenewalFailed(_ detail: String) {
+        powerHelperError = detail
+        publishPlatformFacts()
     }
 
     func startDefaultSession() {
@@ -245,6 +276,39 @@ final class PhinAppModel: ObservableObject {
         ))
     }
 
+    func setKeepAwakeWithLidClosedPreference(_ enabled: Bool) {
+        execute(engine.setKeepAwakeWithLidClosed(enabled: enabled, at: currentEngineTime()))
+    }
+
+    func setTurnOffScreenAndLockPreference(_ enabled: Bool) {
+        engine.setTurnOffScreenAndLock(enabled: enabled)
+        execute([])
+    }
+
+    func setLidClosedOnlyWhenPluggedInPreference(_ enabled: Bool) {
+        execute(engine.setLidClosedOnlyWhenPluggedIn(enabled: enabled, at: currentEngineTime()))
+    }
+
+    func setLidClosedBatteryFloorPreference(_ percent: Int) {
+        execute(engine.setLidClosedBatteryFloorPercent(percent: UInt8(percent), at: currentEngineTime()))
+    }
+
+    func setLidClosedHeatLimitPreference(_ preference: PhinHeatLimitChoice) {
+        execute(engine.setLidClosedHeatLimit(limit: preference.bridgeValue, at: currentEngineTime()))
+    }
+
+    func setLidClosedBatteryCapPreference(_ preference: PhinLidClosedBatteryCapChoice) {
+        execute(engine.setLidClosedOnBatteryCap(seconds: preference.seconds, at: currentEngineTime()))
+    }
+
+    func setUseLowPowerModeOnBatteryPreference(_ enabled: Bool) {
+        execute(engine.setUseLowPowerModeOnBattery(enabled: enabled, at: currentEngineTime()))
+    }
+
+    func setLetAgentsUseLidClosedPreference(_ enabled: Bool) {
+        execute(engine.setLetAgentsUseLidClosed(enabled: enabled, at: currentEngineTime()))
+    }
+
     func refreshDebugFacts() {
         publishPlatformFacts()
         let at = currentEngineTime()
@@ -270,10 +334,11 @@ final class PhinAppModel: ObservableObject {
         }
         var effects: [EngineEffect] = []
 
-        if let lidClosed = SystemFacts.lidClosed(), lidClosed != lastLidClosed {
-            lastLidClosed = lidClosed
-            effects.append(contentsOf: engine.lidStateChanged(closed: lidClosed, at: at))
-        }
+        effects.append(contentsOf: engine.lidReadingChanged(closed: SystemFacts.lidClosed(), at: at))
+        effects.append(contentsOf: engine.externalDisplayChanged(
+            connected: SystemFacts.externalDisplayConnected(),
+            at: at
+        ))
 
         #if DEBUG
         let debugSignature = debugFactsSignature()
@@ -385,7 +450,7 @@ final class PhinAppModel: ObservableObject {
             String(localized: "menu.start_blocked.heat")
         case .batteryTemp:
             String(localized: "menu.start_blocked.battery_temp")
-        case .timer, .userStop, .maxTime, .macSleep:
+        case .timer, .userStop, .maxTime, .powerLost, .lockFailed, .macSleep:
             nil
         }
     }
@@ -401,6 +466,10 @@ final class PhinAppModel: ObservableObject {
             String(localized: "menu.stop_reason.battery_temp")
         case .macSleep:
             String(localized: "menu.stop_reason.mac_sleep")
+        case .powerLost:
+            String(localized: "menu.stop_reason.power_lost")
+        case .lockFailed:
+            String(localized: "menu.stop_reason.lock_failed")
         case .timer, .userStop, .maxTime:
             nil
         }
@@ -474,6 +543,104 @@ final class PhinAppModel: ObservableObject {
         Int(snapshot.batteryTemperatureLimitHundredthsCelsius / 100)
     }
 
+    var keepAwakeWithLidClosed: Bool {
+        snapshot.keepAwakeWithLidClosed
+    }
+
+    var turnOffScreenAndLock: Bool {
+        snapshot.turnOffScreenAndLock
+    }
+
+    var lidClosedOnlyWhenPluggedIn: Bool {
+        snapshot.lidClosedOnlyWhenPluggedIn
+    }
+
+    var lidClosedBatteryFloorPercent: Int {
+        Int(snapshot.lidClosedBatteryFloorPercent)
+    }
+
+    var lidClosedHeatLimit: PhinHeatLimitChoice {
+        switch snapshot.lidClosedHeatLimit {
+        case .nominal, .fair:
+            .warm
+        case .serious:
+            .hot
+        case .critical:
+            .veryHot
+        }
+    }
+
+    var lidClosedBatteryCapChoice: PhinLidClosedBatteryCapChoice {
+        PhinLidClosedBatteryCapChoice.allCases.first { $0.seconds == snapshot.lidClosedOnBatteryCapSeconds } ?? .fourHours
+    }
+
+    var useLowPowerModeOnBattery: Bool {
+        snapshot.useLowPowerModeOnBattery
+    }
+
+    var letAgentsUseLidClosed: Bool {
+        snapshot.letAgentsUseLidClosed
+    }
+
+    var lidGuidanceTitle: String {
+        switch snapshot.lidGuidance {
+        case .youCanCloseLid:
+            String(localized: "menu.you_can_close_lid")
+        case .keepOpen:
+            String(localized: "menu.keep_lid_open")
+        }
+    }
+
+    var lidGuidanceDetail: String? {
+        if snapshot.lidGuidance == .youCanCloseLid {
+            return String(localized: "menu.lid_override_confirmed")
+        }
+        guard let blocker = snapshot.lidBlocker else { return nil }
+        switch blocker.reason {
+        case .notAppleSiliconMacBook:
+            return String(localized: "menu.lid_blocker.not_apple_silicon")
+        case .unsupportedMacOs:
+            return String(localized: "menu.lid_blocker.unsupported_macos")
+        case .selfTestNeeded:
+            return String(localized: "menu.lid_blocker.self_test_needed")
+        case .helperNotApproved:
+            return String(localized: "menu.lid_blocker.helper_not_approved")
+        case .desktopSessionInactive:
+            return String(localized: "menu.lid_blocker.desktop_inactive")
+        case .lidReadingUnavailable:
+            return String(localized: "menu.lid_blocker.lid_reading")
+        case .powerReadingUnavailable:
+            return String(localized: "menu.lid_blocker.power_reading")
+        case .batteryReadingUnavailable:
+            return String(localized: "menu.lid_blocker.battery_reading")
+        case .thermalReadingUnavailable:
+            return String(localized: "menu.lid_blocker.thermal_reading")
+        case .batteryFloor, .heat, .helperUnavailable:
+            return blocker.detail
+        case .chargerRequired:
+            return String(localized: "menu.lid_blocker.charger_required")
+        case .externalDisplay:
+            return String(localized: "menu.lid_blocker.external_display")
+        case .lidClosedDisabled:
+            return String(localized: "menu.lid_blocker.disabled")
+        case .noActiveSession:
+            return String(localized: "menu.lid_blocker.no_active_session")
+        case .checking:
+            return String(localized: "menu.lid_blocker.checking")
+        }
+    }
+
+    var showsLidSetupAction: Bool {
+        guard snapshot.lidGuidance == .keepOpen, let reason = snapshot.lidBlocker?.reason else {
+            return false
+        }
+        return reason == .helperNotApproved || reason == .selfTestNeeded
+    }
+
+    var lidGuidanceIsPositive: Bool {
+        snapshot.lidGuidance == .youCanCloseLid
+    }
+
     private func configureEngineSettings() {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
@@ -514,7 +681,42 @@ final class PhinAppModel: ObservableObject {
             enabled: SystemFacts.lowPowerModeEnabled(),
             at: at
         ))
+        effects.append(contentsOf: engine.lidReadingChanged(closed: SystemFacts.lidClosed(), at: at))
+        effects.append(contentsOf: engine.externalDisplayChanged(
+            connected: SystemFacts.externalDisplayConnected(),
+            at: at
+        ))
+        effects.append(contentsOf: engine.lidEligibilityFactsChanged(
+            facts: currentLidEligibilityFacts(),
+            at: at
+        ))
         return effects
+    }
+
+    private func currentLidEligibilityFacts() -> LidEligibilityFacts {
+        LidEligibilityFacts(
+            appleSiliconMacbook: SystemFacts.isAppleSiliconMacBook(),
+            testedMacosMajor: SystemFacts.isTestedMacOSMajorVersion(),
+            selfTestPassed: lidSelfTestPassed,
+            helperApproved: powerHelperIsReadyForOverride,
+            activeDesktopSession: SystemFacts.ownsActiveDesktopSession()
+        )
+    }
+
+    private var powerHelperIsReadyForOverride: Bool {
+        powerHelperServiceStatus == .enabled &&
+            powerHelperVersion == PhinPowerHelperConstants.helperVersion &&
+            powerHelperError == nil
+    }
+
+    private var lidSelfTestPassed: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["PHIN_DEBUG_SELF_TEST_PASSED"] == "1" {
+            return true
+        }
+        #endif
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        return UserDefaults.standard.bool(forKey: "phin.lidSelfTestPassed.macOS\(major)")
     }
 
     #if DEBUG
@@ -597,6 +799,58 @@ final class PhinAppModel: ObservableObject {
                 }
             case let .releaseDisplaySleepAssertion(_, assertionId):
                 PowerAssertions.release(assertionId)
+            case let .acquireLidOverride(effectId):
+                powerOverrideGrantController.acquire { [weak self] result in
+                    let succeeded = result["ok"] as? Bool == true
+                    let resultDetail = result["detail"] as? String ?? "the helper couldn't apply the lid override"
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        let at = currentEngineTime()
+                        if succeeded {
+                            powerHelperError = nil
+                            execute(engine.lidOverrideAcquired(effectId: effectId, at: at))
+                            publishPlatformFacts()
+                        } else {
+                            let detail = resultDetail
+                            powerHelperError = detail
+                            execute(engine.lidOverrideAcquireFailed(effectId: effectId, message: detail, at: at))
+                        }
+                    }
+                }
+            case let .releaseLidOverride(effectId):
+                powerOverrideGrantController.release { [weak self] result in
+                    let succeeded = result["ok"] as? Bool == true
+                    let detail = result["detail"] as? String ?? "the helper couldn't release the lid override"
+                    let alreadyReleased = detail.localizedCaseInsensitiveContains("no active override grant") ||
+                        detail.localizedCaseInsensitiveContains("grant expired") ||
+                        detail.localizedCaseInsensitiveContains("connection is closed") ||
+                        detail.localizedCaseInsensitiveContains("different connection")
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        let at = currentEngineTime()
+                        if succeeded || alreadyReleased {
+                            execute(engine.lidOverrideReleased(effectId: effectId, at: at))
+                        } else {
+                            powerHelperError = detail
+                            execute(engine.lidOverrideReleaseFailed(effectId: effectId, message: detail, at: at))
+                        }
+                    }
+                }
+            case let .setBatteryLowPowerMode(effectId, enabled):
+                powerOverrideGrantController.setBatteryLowPowerMode(enabled: enabled) { [weak self] result in
+                    let succeeded = result["ok"] as? Bool == true
+                    let resultDetail = result["detail"] as? String ?? "the helper couldn't change Low Power Mode"
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        let at = currentEngineTime()
+                        if succeeded {
+                            execute(engine.batteryLowPowerModeApplied(effectId: effectId, enabled: enabled, at: at))
+                        } else {
+                            let detail = resultDetail
+                            execute(engine.batteryLowPowerModeFailed(effectId: effectId, message: detail, at: at))
+                        }
+                    }
+                }
             case let .notifySafetyStopComing(reason, inSeconds):
                 SafetyNotifications.stopComing(reason: reason, inSeconds: inSeconds)
             case let .notifySafetyStopped(reason):
@@ -605,9 +859,37 @@ final class PhinAppModel: ObservableObject {
                 if !ScreenActions.lockScreen() {
                     print("phin: couldn't lock the screen")
                 }
+            case let .lockScreenAndConfirm(effectId):
+                guard ScreenActions.lockScreen() else {
+                    execute(engine.lockScreenConfirmationFailed(effectId: effectId, at: currentEngineTime()))
+                    break
+                }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    for _ in 0..<12 {
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                        if ScreenActions.screenIsLocked() {
+                            execute(engine.lockScreenConfirmed(effectId: effectId, at: currentEngineTime()))
+                            return
+                        }
+                    }
+                    execute(engine.lockScreenConfirmationFailed(effectId: effectId, at: currentEngineTime()))
+                }
+            case .displayOff:
+                if !ScreenActions.displayOff() {
+                    print("phin: couldn't turn the display off")
+                }
             case .sleepNow:
-                let helperReady = powerHelperServiceStatus == .enabled && powerHelperVersion != nil
-                if !ScreenActions.sleepNow(preferringHelper: helperReady) {
+                let helperCanReceiveSleep = powerHelperServiceStatus == .enabled &&
+                    powerHelperVersion == PhinPowerHelperConstants.helperVersion
+                if helperCanReceiveSleep {
+                    powerOverrideGrantController.sleepNow { result in
+                        if result["ok"] as? Bool != true {
+                            print("phin: helper sleep request failed: \(result["detail"] as? String ?? "unknown error")")
+                            _ = ScreenActions.sleepNow(preferringHelper: false)
+                        }
+                    }
+                } else if !ScreenActions.sleepNow(preferringHelper: false) {
                     print("phin: couldn't request sleep")
                 }
             }
@@ -693,7 +975,7 @@ final class PhinAppModel: ObservableObject {
             String(localized: "menu.warning.heat.detail")
         case .batteryTemp:
             String(localized: "menu.warning.battery_temp.detail")
-        case .timer, .userStop, .macSleep:
+        case .timer, .userStop, .powerLost, .lockFailed, .macSleep:
             String(localized: "menu.warning.generic.detail")
         }
         return String(

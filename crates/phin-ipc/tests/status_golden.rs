@@ -15,6 +15,119 @@ fn starting_engine() -> PhinEngine {
     engine
 }
 
+fn eligible_lid_facts() -> phin_core::LidEligibilityFacts {
+    phin_core::LidEligibilityFacts {
+        apple_silicon_macbook: true,
+        tested_macos_major: true,
+        self_test_passed: true,
+        helper_approved: true,
+        active_desktop_session: true,
+    }
+}
+
+fn prepare_lid_facts(engine: &mut PhinEngine, at: EngineTime) {
+    engine.lid_state_changed(false, at);
+    engine.power_facts_changed(PowerSource::PowerAdapter, Some(90), at);
+    engine.thermal_state_changed(phin_core::ThermalState::Nominal, at);
+    engine.external_display_changed(false, at);
+    engine.lid_eligibility_facts_changed(eligible_lid_facts(), at);
+}
+
+fn start_with_lid_override(engine: &mut PhinEngine, start: EngineTime) {
+    prepare_lid_facts(engine, start);
+    let effects = engine
+        .start_user_session_with_lid_mode(
+            Some(3_600),
+            phin_core::LidModeRequest::Inherit,
+            at(1_000, START_UNIX_MS),
+        )
+        .expect("inherited lid mode should start");
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+    let acquire_effect_id = effects
+        .iter()
+        .find_map(|effect| {
+            if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                Some(*effect_id)
+            } else {
+                None
+            }
+        })
+        .expect("expected a lid override acquire effect");
+    engine.lid_override_acquired(acquire_effect_id, at(2_000, START_UNIX_MS + 1_000));
+}
+
+#[test]
+fn an_active_lid_override_is_reported_in_json_and_human_status() {
+    let mut engine = PhinEngine::new();
+    start_with_lid_override(&mut engine, at(0, START_UNIX_MS));
+
+    let report = phin_ipc::status_report(&engine);
+
+    assert!(report.lid_closed);
+    assert_eq!(report.lid_blocker, None);
+    assert!(!report.external_display);
+    assert!(
+        phin_ipc::format_human_report(&report, START_UNIX_MS)
+            .lines()
+            .any(|line| line == "You can close the lid")
+    );
+}
+
+#[test]
+fn a_lid_fallback_reports_the_blocker_reason_and_detail() {
+    let mut engine = PhinEngine::new();
+    prepare_lid_facts(&mut engine, at(0, START_UNIX_MS));
+    engine.lid_eligibility_facts_changed(
+        phin_core::LidEligibilityFacts {
+            helper_approved: false,
+            ..eligible_lid_facts()
+        },
+        at(0, START_UNIX_MS),
+    );
+    let effects = engine
+        .start_user_session_with_lid_mode(
+            Some(3_600),
+            phin_core::LidModeRequest::Inherit,
+            at(1_000, START_UNIX_MS),
+        )
+        .expect("inherited lid mode should fall back");
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+
+    let report = phin_ipc::status_report(&engine);
+    let blocker = report.lid_blocker.as_ref().expect("expected a lid blocker");
+
+    assert!(!report.lid_closed);
+    assert_eq!(blocker.reason, "helper_not_approved");
+    assert_eq!(blocker.detail, "the power helper isn't approved");
+    assert!(
+        phin_ipc::format_human_report(&report, START_UNIX_MS)
+            .lines()
+            .any(|line| line == "Keep the lid open")
+    );
+}
+
+#[test]
+fn an_external_display_is_reported_in_status_json() {
+    let mut engine = PhinEngine::new();
+    start_with_lid_override(&mut engine, at(0, START_UNIX_MS));
+    engine.external_display_changed(true, at(3_000, START_UNIX_MS + 2_000));
+
+    let report = phin_ipc::status_report(&engine);
+
+    assert!(report.external_display);
+    assert!(!report.lid_closed);
+    assert_eq!(
+        report.lid_blocker.map(|blocker| blocker.reason),
+        Some("external_display".to_string())
+    );
+}
+
 #[test]
 fn untimed_status_json_shape_and_human_output_match_goldens() {
     let mut engine = PhinEngine::new();

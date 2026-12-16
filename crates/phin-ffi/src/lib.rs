@@ -121,6 +121,54 @@ impl From<phin_core::PowerSource> for PowerSource {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LidModeRequest {
+    Inherit,
+    LidOpen,
+    LidClosed,
+}
+
+impl From<LidModeRequest> for phin_core::LidModeRequest {
+    fn from(value: LidModeRequest) -> Self {
+        match value {
+            LidModeRequest::Inherit => Self::Inherit,
+            LidModeRequest::LidOpen => Self::LidOpen,
+            LidModeRequest::LidClosed => Self::LidClosed,
+        }
+    }
+}
+
+impl From<phin_core::LidModeRequest> for LidModeRequest {
+    fn from(value: phin_core::LidModeRequest) -> Self {
+        match value {
+            phin_core::LidModeRequest::Inherit => Self::Inherit,
+            phin_core::LidModeRequest::LidOpen => Self::LidOpen,
+            phin_core::LidModeRequest::LidClosed => Self::LidClosed,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct LidEligibilityFacts {
+    pub apple_silicon_macbook: bool,
+    pub tested_macos_major: bool,
+    pub self_test_passed: bool,
+    pub helper_approved: bool,
+    pub active_desktop_session: bool,
+}
+
+impl From<LidEligibilityFacts> for phin_core::LidEligibilityFacts {
+    fn from(value: LidEligibilityFacts) -> Self {
+        Self {
+            apple_silicon_macbook: value.apple_silicon_macbook,
+            tested_macos_major: value.tested_macos_major,
+            self_test_passed: value.self_test_passed,
+            helper_approved: value.helper_approved,
+            active_desktop_session: value.active_desktop_session,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum ThermalState {
     Nominal,
     Fair,
@@ -185,6 +233,8 @@ pub enum StopReason {
     BatteryFloor,
     Heat,
     BatteryTemp,
+    PowerLost,
+    LockFailed,
     MacSleep,
 }
 
@@ -197,6 +247,8 @@ impl From<phin_core::StopReason> for StopReason {
             phin_core::StopReason::BatteryFloor => Self::BatteryFloor,
             phin_core::StopReason::Heat => Self::Heat,
             phin_core::StopReason::BatteryTemp => Self::BatteryTemp,
+            phin_core::StopReason::PowerLost => Self::PowerLost,
+            phin_core::StopReason::LockFailed => Self::LockFailed,
             phin_core::StopReason::MacSleep => Self::MacSleep,
         }
     }
@@ -220,7 +272,21 @@ pub enum EngineEffect {
         effect_id: u64,
         assertion_id: u32,
     },
+    AcquireLidOverride {
+        effect_id: u64,
+    },
+    ReleaseLidOverride {
+        effect_id: u64,
+    },
+    SetBatteryLowPowerMode {
+        effect_id: u64,
+        enabled: bool,
+    },
     LockScreen,
+    LockScreenAndConfirm {
+        effect_id: u64,
+    },
+    DisplayOff,
     SleepNow,
     NotifySafetyStopComing {
         reason: StopReason,
@@ -261,7 +327,20 @@ fn external_effect(value: phin_core::EngineEffect) -> Option<EngineEffect> {
             effect_id,
             assertion_id,
         }),
+        phin_core::EngineEffect::AcquireLidOverride { effect_id } => {
+            Some(EngineEffect::AcquireLidOverride { effect_id })
+        }
+        phin_core::EngineEffect::ReleaseLidOverride { effect_id } => {
+            Some(EngineEffect::ReleaseLidOverride { effect_id })
+        }
+        phin_core::EngineEffect::SetBatteryLowPowerMode { effect_id, enabled } => {
+            Some(EngineEffect::SetBatteryLowPowerMode { effect_id, enabled })
+        }
         phin_core::EngineEffect::LockScreen => Some(EngineEffect::LockScreen),
+        phin_core::EngineEffect::LockScreenAndConfirm { effect_id } => {
+            Some(EngineEffect::LockScreenAndConfirm { effect_id })
+        }
+        phin_core::EngineEffect::DisplayOff => Some(EngineEffect::DisplayOff),
         phin_core::EngineEffect::SleepNow => Some(EngineEffect::SleepNow),
         phin_core::EngineEffect::NotifySafetyStopComing { reason, in_seconds } => {
             Some(EngineEffect::NotifySafetyStopComing {
@@ -280,13 +359,79 @@ fn external_effect(value: phin_core::EngineEffect) -> Option<EngineEffect> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum LidGuidance {
-    KeepOpenNotSetUp,
+    KeepOpen,
+    YouCanCloseLid,
 }
 
 impl From<phin_core::LidGuidance> for LidGuidance {
     fn from(value: phin_core::LidGuidance) -> Self {
         match value {
-            phin_core::LidGuidance::KeepOpenNotSetUp => Self::KeepOpenNotSetUp,
+            phin_core::LidGuidance::KeepOpen => Self::KeepOpen,
+            phin_core::LidGuidance::YouCanCloseLid => Self::YouCanCloseLid,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LidBlockerReason {
+    NotAppleSiliconMacBook,
+    UnsupportedMacOS,
+    SelfTestNeeded,
+    HelperNotApproved,
+    DesktopSessionInactive,
+    LidReadingUnavailable,
+    PowerReadingUnavailable,
+    BatteryReadingUnavailable,
+    ThermalReadingUnavailable,
+    BatteryFloor,
+    Heat,
+    ChargerRequired,
+    ExternalDisplay,
+    LidClosedDisabled,
+    NoActiveSession,
+    Checking,
+    HelperUnavailable,
+}
+
+impl From<phin_core::LidBlockerReason> for LidBlockerReason {
+    fn from(value: phin_core::LidBlockerReason) -> Self {
+        match value {
+            phin_core::LidBlockerReason::NotAppleSiliconMacBook => Self::NotAppleSiliconMacBook,
+            phin_core::LidBlockerReason::UnsupportedMacOS => Self::UnsupportedMacOS,
+            phin_core::LidBlockerReason::SelfTestNeeded => Self::SelfTestNeeded,
+            phin_core::LidBlockerReason::HelperNotApproved => Self::HelperNotApproved,
+            phin_core::LidBlockerReason::DesktopSessionInactive => Self::DesktopSessionInactive,
+            phin_core::LidBlockerReason::LidReadingUnavailable => Self::LidReadingUnavailable,
+            phin_core::LidBlockerReason::PowerReadingUnavailable => Self::PowerReadingUnavailable,
+            phin_core::LidBlockerReason::BatteryReadingUnavailable => {
+                Self::BatteryReadingUnavailable
+            }
+            phin_core::LidBlockerReason::ThermalReadingUnavailable => {
+                Self::ThermalReadingUnavailable
+            }
+            phin_core::LidBlockerReason::BatteryFloor => Self::BatteryFloor,
+            phin_core::LidBlockerReason::Heat => Self::Heat,
+            phin_core::LidBlockerReason::ChargerRequired => Self::ChargerRequired,
+            phin_core::LidBlockerReason::ExternalDisplay => Self::ExternalDisplay,
+            phin_core::LidBlockerReason::LidClosedDisabled => Self::LidClosedDisabled,
+            phin_core::LidBlockerReason::NoActiveSession => Self::NoActiveSession,
+            phin_core::LidBlockerReason::Checking => Self::Checking,
+            phin_core::LidBlockerReason::HelperUnavailable => Self::HelperUnavailable,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LidBlockerSnapshot {
+    pub reason: LidBlockerReason,
+    pub detail: String,
+}
+
+impl From<phin_core::LidBlockerSnapshot> for LidBlockerSnapshot {
+    fn from(value: phin_core::LidBlockerSnapshot) -> Self {
+        Self {
+            reason: value.reason.into(),
+            detail: value.detail,
         }
     }
 }
@@ -301,6 +446,8 @@ pub struct SessionSnapshot {
     pub ends_at_continuous_ms: Option<u64>,
     pub ends_at_unix_ms: Option<u64>,
     pub keeps_display_on: bool,
+    pub requested_lid_mode: LidModeRequest,
+    pub effective_lid_closed: bool,
 }
 
 impl From<phin_core::SessionSnapshot> for SessionSnapshot {
@@ -314,6 +461,8 @@ impl From<phin_core::SessionSnapshot> for SessionSnapshot {
             ends_at_continuous_ms: value.ends_at_continuous_ms,
             ends_at_unix_ms: value.ends_at_unix_ms,
             keeps_display_on: value.keeps_display_on,
+            requested_lid_mode: value.requested_lid_mode.into(),
+            effective_lid_closed: value.effective_lid_closed,
         }
     }
 }
@@ -372,7 +521,10 @@ pub struct EngineSnapshot {
     pub lifecycle: SessionLifecycleState,
     pub sessions: Vec<SessionSnapshot>,
     pub lid_guidance: LidGuidance,
+    pub lid_blocker: Option<LidBlockerSnapshot>,
+    pub lid_override_active: bool,
     pub lid_closed: Option<bool>,
+    pub external_display_connected: Option<bool>,
     pub power_source: PowerSource,
     pub battery_percent: Option<u8>,
     pub thermal_state: Option<ThermalState>,
@@ -384,6 +536,15 @@ pub struct EngineSnapshot {
     pub lid_open_battery_floor_percent: u8,
     pub lid_open_heat_limit: ThermalState,
     pub battery_temperature_limit_hundredths_celsius: i32,
+    pub keep_awake_with_lid_closed: bool,
+    pub turn_off_screen_and_lock: bool,
+    pub lid_closed_only_when_plugged_in: bool,
+    pub lid_closed_battery_floor_percent: u8,
+    pub lid_closed_heat_limit: ThermalState,
+    pub lid_closed_on_battery_cap_seconds: Option<u64>,
+    pub use_low_power_mode_on_battery: bool,
+    pub let_agents_use_lid_closed: bool,
+    pub lid_closed_on_battery_elapsed_ms: u64,
     pub awake_period_started_at_continuous_ms: Option<u64>,
     pub cap_ends_at_continuous_ms: Option<u64>,
     pub cap_ends_at_unix_ms: Option<u64>,
@@ -402,7 +563,10 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             lifecycle: value.lifecycle.into(),
             sessions: value.sessions.into_iter().map(Into::into).collect(),
             lid_guidance: value.lid_guidance.into(),
+            lid_blocker: value.lid_blocker.map(Into::into),
+            lid_override_active: value.lid_override_active,
             lid_closed: value.lid_closed,
+            external_display_connected: value.external_display_connected,
             power_source: value.power_source.into(),
             battery_percent: value.battery_percent,
             thermal_state: value.thermal_state.map(Into::into),
@@ -415,6 +579,15 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
             lid_open_heat_limit: value.lid_open_heat_limit.into(),
             battery_temperature_limit_hundredths_celsius: value
                 .battery_temperature_limit_hundredths_celsius,
+            keep_awake_with_lid_closed: value.keep_awake_with_lid_closed,
+            turn_off_screen_and_lock: value.turn_off_screen_and_lock,
+            lid_closed_only_when_plugged_in: value.lid_closed_only_when_plugged_in,
+            lid_closed_battery_floor_percent: value.lid_closed_battery_floor_percent,
+            lid_closed_heat_limit: value.lid_closed_heat_limit.into(),
+            lid_closed_on_battery_cap_seconds: value.lid_closed_on_battery_cap_seconds,
+            use_low_power_mode_on_battery: value.use_low_power_mode_on_battery,
+            let_agents_use_lid_closed: value.let_agents_use_lid_closed,
+            lid_closed_on_battery_elapsed_ms: value.lid_closed_on_battery_elapsed_ms,
             awake_period_started_at_continuous_ms: value.awake_period_started_at_continuous_ms,
             cap_ends_at_continuous_ms: value.cap_ends_at_continuous_ms,
             cap_ends_at_unix_ms: value.cap_ends_at_unix_ms,
@@ -433,12 +606,13 @@ impl From<phin_core::EngineSnapshot> for EngineSnapshot {
 #[uniffi(flat_error)]
 pub enum PhinBridgeError {
     Socket(String),
+    LidBlocked(String),
 }
 
 impl Display for PhinBridgeError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Socket(message) => formatter.write_str(message),
+            Self::Socket(message) | Self::LidBlocked(message) => formatter.write_str(message),
         }
     }
 }
@@ -495,6 +669,26 @@ impl PhinEngineBridge {
         at: EngineTime,
     ) -> Vec<EngineEffect> {
         self.with_core_effects(|engine| engine.start_user_session(duration_seconds, at.into()))
+    }
+
+    pub fn start_user_session_with_lid_mode(
+        &self,
+        duration_seconds: Option<u64>,
+        lid_mode: LidModeRequest,
+        at: EngineTime,
+    ) -> Result<Vec<EngineEffect>, PhinBridgeError> {
+        let result = {
+            let mut engine = self.engine();
+            engine.start_user_session_with_lid_mode(duration_seconds, lid_mode.into(), at.into())
+        };
+        match result {
+            Ok(effects) => Ok(self.finish_core_effects(effects)),
+            Err(blocker) => Err(PhinBridgeError::LidBlocked(format!(
+                "{}: {}",
+                blocker.reason.as_str(),
+                blocker.detail
+            ))),
+        }
     }
 
     pub fn start_user_session_until(
@@ -637,8 +831,92 @@ impl PhinEngineBridge {
         })
     }
 
+    pub fn external_display_changed(&self, connected: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.external_display_changed(connected, at.into()))
+    }
+
+    pub fn lid_eligibility_facts_changed(
+        &self,
+        facts: LidEligibilityFacts,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.lid_eligibility_facts_changed(facts.into(), at.into())
+        })
+    }
+
+    pub fn lid_override_acquired(&self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.lid_override_acquired(effect_id, at.into()))
+    }
+
+    pub fn lid_override_acquire_failed(
+        &self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.lid_override_acquire_failed(effect_id, message, at.into())
+        })
+    }
+
+    pub fn lid_override_released(&self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.lid_override_released(effect_id, at.into()))
+    }
+
+    pub fn lid_override_release_failed(
+        &self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.lid_override_release_failed(effect_id, message, at.into())
+        })
+    }
+
+    pub fn battery_low_power_mode_applied(
+        &self,
+        effect_id: u64,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.battery_low_power_mode_applied(effect_id, enabled, at.into())
+        })
+    }
+
+    pub fn battery_low_power_mode_failed(
+        &self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.battery_low_power_mode_failed(effect_id, message, at.into())
+        })
+    }
+
+    pub fn lock_screen_confirmed(&self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.lock_screen_confirmed(effect_id, at.into()))
+    }
+
+    pub fn lock_screen_confirmation_failed(
+        &self,
+        effect_id: u64,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.lock_screen_confirmation_failed(effect_id, at.into())
+        })
+    }
+
     pub fn lid_state_changed(&self, closed: bool, at: EngineTime) -> Vec<EngineEffect> {
         self.with_core_effects(|engine| engine.lid_state_changed(closed, at.into()))
+    }
+
+    pub fn lid_reading_changed(&self, closed: Option<bool>, at: EngineTime) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.lid_reading_changed(closed, at.into()))
     }
 
     pub fn set_end_action(&self, action: EndAction) {
@@ -651,6 +929,72 @@ impl PhinEngineBridge {
 
     pub fn set_keep_screen_on(&self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
         self.with_core_effects(|engine| engine.set_keep_screen_on(enabled, at.into()))
+    }
+
+    pub fn set_keep_awake_with_lid_closed(
+        &self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.set_keep_awake_with_lid_closed(enabled, at.into()))
+    }
+
+    pub fn set_turn_off_screen_and_lock(&self, enabled: bool) {
+        self.mutate_core(|engine| engine.set_turn_off_screen_and_lock(enabled));
+    }
+
+    pub fn set_lid_closed_only_when_plugged_in(
+        &self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.set_lid_closed_only_when_plugged_in(enabled, at.into())
+        })
+    }
+
+    pub fn set_lid_closed_battery_floor_percent(
+        &self,
+        percent: u8,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.set_lid_closed_battery_floor_percent(percent, at.into())
+        })
+    }
+
+    pub fn set_lid_closed_heat_limit(
+        &self,
+        limit: ThermalState,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.set_lid_closed_heat_limit(limit.into(), at.into()))
+    }
+
+    pub fn set_lid_closed_on_battery_cap(
+        &self,
+        seconds: Option<u64>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.set_lid_closed_on_battery_cap(seconds, at.into()))
+    }
+
+    pub fn set_use_low_power_mode_on_battery(
+        &self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| {
+            engine.set_use_low_power_mode_on_battery(enabled, at.into())
+        })
+    }
+
+    pub fn set_let_agents_use_lid_closed(
+        &self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.with_core_effects(|engine| engine.set_let_agents_use_lid_closed(enabled, at.into()))
     }
 
     pub fn snapshot(&self) -> EngineSnapshot {
@@ -930,6 +1274,14 @@ mod tests {
         engine.restore_saved_state(at(0, 1_796_516_640_000));
 
         engine.set_end_action(EndAction::LockScreen);
+        engine.set_keep_awake_with_lid_closed(false, start);
+        engine.set_turn_off_screen_and_lock(false);
+        engine.set_lid_closed_only_when_plugged_in(true, start);
+        engine.set_lid_closed_battery_floor_percent(40, start);
+        engine.set_lid_closed_heat_limit(ThermalState::Serious, start);
+        engine.set_lid_closed_on_battery_cap(Some(3_600), start);
+        engine.set_use_low_power_mode_on_battery(false, start);
+        engine.set_let_agents_use_lid_closed(false, start);
         engine.start_user_session(Some(60), start);
         engine.stop_all_sessions(at(2_000, 1_796_516_642_000));
 
@@ -937,6 +1289,25 @@ mod tests {
         let settings_json: serde_json::Value = serde_json::from_str(&settings).unwrap();
         assert_eq!(settings_json["version"], 1);
         assert_eq!(settings_json["end_action"], "lock_screen");
+        assert_eq!(settings_json["keep_awake_with_lid_closed"], false);
+        assert_eq!(settings_json["turn_off_screen_and_lock"], false);
+        assert_eq!(settings_json["lid_closed_only_when_plugged_in"], true);
+        assert_eq!(settings_json["lid_closed_battery_floor_percent"], 40);
+        assert_eq!(settings_json["lid_closed_heat_limit"], "serious");
+        assert_eq!(settings_json["lid_closed_on_battery_cap_seconds"], 3_600);
+        assert_eq!(settings_json["use_low_power_mode_on_battery"], false);
+        assert_eq!(settings_json["let_agents_use_lid_closed"], false);
+
+        let reloaded = PhinEngineBridge::new_with_store_directory(&root);
+        let snapshot = reloaded.snapshot();
+        assert!(!snapshot.keep_awake_with_lid_closed);
+        assert!(!snapshot.turn_off_screen_and_lock);
+        assert!(snapshot.lid_closed_only_when_plugged_in);
+        assert_eq!(snapshot.lid_closed_battery_floor_percent, 40);
+        assert_eq!(snapshot.lid_closed_heat_limit, ThermalState::Serious);
+        assert_eq!(snapshot.lid_closed_on_battery_cap_seconds, Some(3_600));
+        assert!(!snapshot.use_low_power_mode_on_battery);
+        assert!(!snapshot.let_agents_use_lid_closed);
         let history = std::fs::read_to_string(root.join("history.jsonl")).unwrap();
         assert!(history.contains(r#""kind":"session_started"#));
         assert!(history.contains(r#""kind":"session_stopped"#));

@@ -1,0 +1,261 @@
+# Slice 12 evidence: lid-closed sessions with self-lock and stricter limits
+
+Recorded: 2026-12-16T03:20Z
+Hardware drill run: 2026-12-15T13:45:49Z through 13:57:03Z
+External-display re-drill after the fact-source fix: 2026-12-16T02:50:33Z through 02:52:02Z
+
+Hardware/OS:
+
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+
+The drills ran on the production SwiftUI application and production approved helper. Because the real self-test flow is slice 13, the drill app used the debug-only `PHIN_DEBUG_SELF_TEST_PASSED=1` eligibility fact for the already-plumbed self-test prerequisite. All other eligibility inputs were real: Apple Silicon MacBook, tested macOS major version, approved/version-matched helper, active desktop session, lid, power source, battery level, and thermal state.
+
+## Required verification commands
+
+Run after the final code changes, including the external-display fact-source fix and the Low Power Mode ownership regression test:
+
+$ cargo fmt --all -- --check
+pass (FMT_OK)
+
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+pass (CLIPPY_OK)
+
+$ cargo test --locked --workspace
+pass (TEST_OK), including 80 `phin-core` tests, 18 IPC/status-golden tests, 8 `phin-store` tests, 5 `phin-ffi` tests, and the CLI/IPC integration tests. The workspace totals 132 passing tests.
+
+$ cargo build --locked --workspace
+pass (CARGO_BUILD_OK)
+
+$ scripts/generate-xcode-project.sh
+pass (XCODEGEN_OK)
+
+$ scripts/build-macos.sh
+pass; `** BUILD SUCCEEDED **` (MACOS_BUILD_OK)
+
+The hardware-drill bundle was additionally development-signed with `scripts/sign-macos-development.sh`; codesign validation passed before the drills.
+
+## Committed raw artifacts
+
+Raw monitor streams, analyses, history, status snapshots, user-step markers, power logs, screenshots, and concise transition excerpts are committed under `evidence/slice12/`. The most useful entry points are:
+
+  - `final-verification.log`
+  - `hardware-transition-excerpts.txt`
+  - `hardware-drill-facts.tsv`
+  - `hardware-drill-run-summary.txt`
+  - `pmset-log-drill-window.txt`
+  - `positive-lid-closed-battery-monitor.jsonl`
+  - `end-of-session-sleep-monitor.jsonl`
+  - `charger-only-power-loss-monitor.jsonl`
+  - `external-redrill-monitor.jsonl`
+  - `ui-positive-menu.png`
+  - `ui-blocked-menu.png`
+  - `ui-settings.png`
+
+The monitor ran on the same Mac once per second. A multi-second gap in `monitor.jsonl` is therefore direct evidence that the Mac slept; absence of gaps during a closed-lid interval is direct evidence that it did not.
+
+Two narrow engine corrections were added after the hardware drills: the stale Low Power Mode completion race and the recoverable safety-warning/override-retention policy. They affect only asynchronous completion and warning-threshold paths that the drills did not exercise; they do not change the normal acquire, lock, release, display-handoff, charger-loss, or end-of-session ordering proven by the drills. The final automated verification above ran after those corrections.
+
+## Eligibility and menu guidance
+
+Engine and host wiring now carry every design-spec §6.4 step-1 prerequisite as explicit facts. `lid_eligibility_blocker` checks, in order:
+
+  Apple Silicon MacBook; tested macOS major version; passed self-test fact; approved helper; active desktop session; valid lid reading; valid power-source reading; valid battery-level reading; valid thermal-state reading.
+
+The engine also reports the operational blockers `lid_closed_disabled`, `no_active_session`, `checking`, `charger_required`, `external_display`, battery floor, heat, and helper unavailability. IPC exposes `lid`, `lid_closed` (the confirmed override state), `lid_blocker`, and `external_display`.
+
+`ui-positive-menu.png` shows the required positive copy only after a confirmed override:
+
+  You can close the lid
+  The power helper confirmed the override.
+
+`ui-blocked-menu.png` shows the negative copy and action:
+
+  Keep the lid open
+  This Mac hasn't passed the lid-closed self-test yet.       Set up…
+
+`ui-settings.png` shows the slice-12 Settings surface, including lid-closed enablement, screen/lock, charger-only operation, battery Low Power Mode, lid-open and lid-closed battery/heat limits, the 12-hour general cap, the 4-hour lid-closed-on-battery cap, and agent lid-closed permission.
+
+## Baseline control: lid-closed mode off
+
+Stage: `02-baseline-normal-sleep`
+
+With lid-closed mode disabled, closing the lid produced normal macOS sleep rather than a Phin override:
+
+  - all 6 lid-closed monitor samples had override false;
+  - all 6 were locked;
+  - `disablesleep` stayed 0;
+  - the monitor had a 67-second gap from 2026-12-15T13:46:10Z to 13:47:17Z;
+  - after wake, `last_stop.reason` was `mac_slept` with detail `your Mac went to sleep`;
+  - history contains `session_started` followed by `session_stopped` / `mac_slept`.
+
+The independent power log agrees:
+
+  2026-12-15 20:46:09 +0700 Sleep  Entering Sleep state due to 'Clamshell Sleep'
+  2026-12-15 20:47:17 +0700 Wake   Wake from Deep Idle ... lid ...
+
+This is the control proving that the positive stage below was caused by Phin's override, not by the machine ignoring lid sleep generally.
+
+## Positive battery drill: confirmed self-lock, display off, no sleep, Low Power Mode
+
+Stage: `03-positive-lid-closed-battery`
+
+The session began on battery with `disablesleep=1` after helper confirmation. The monitor analysis is unambiguous:
+
+  awake_true_samples: 83
+  awake_false_samples: 0
+  gaps_over_3s: []
+  lid_closed_samples: 43
+  locked_true_while_lid_closed: 43
+  locked_false_while_lid_closed: 0
+  override_true_while_lid_closed: 43
+  override_false_while_lid_closed: 0
+  pmset_lpm_1_while_lid_closed: 43
+  pmset_lpm_0_after_reopen: 40
+  power_sources: [battery]
+
+Close transition excerpt:
+
+  2026-12-15T13:48:39Z lid=open   override=true locked=false disablesleep=1 pmset_lpm=0 status_lpm=false awake=true
+  2026-12-15T13:48:40Z lid=closed override=true locked=true  disablesleep=1 pmset_lpm=1 status_lpm=true  awake=true
+
+Reopen/restoration excerpt:
+
+  2026-12-15T13:49:27Z lid=closed override=true locked=true  disablesleep=1 pmset_lpm=1 status_lpm=true  awake=true
+  2026-12-15T13:49:28Z lid=open   override=true locked=true  disablesleep=1 pmset_lpm=0 status_lpm=true  awake=true
+  2026-12-15T13:49:29Z lid=open   override=true locked=true  disablesleep=1 pmset_lpm=0 status_lpm=false awake=true
+  2026-12-15T13:49:32Z lid=open   override=true locked=false disablesleep=1 pmset_lpm=0 status_lpm=false awake=true
+
+The independent power log shows the built-in display turning off while closed and on again at reopen, with no sleep entry between them:
+
+  2026-12-15 20:48:39 +0700 Notification  Display is turned off
+  2026-12-15 20:49:28 +0700 Notification  Display is turned on
+
+The user marker `positive.user_saw_locked_awake_mac=yes` was recorded. The session was still active after reopen (`awake=true`, one user session, no `last_stop`). This is the positive hardware proof that Phin kept the Mac awake, locked it immediately, confirmed the lock, turned off the built-in display, enabled battery Low Power Mode while closed, restored Low Power Mode after reopen, and did not sleep.
+
+## Low Power Mode ownership
+
+The normal hardware path above shows 1 while closed on battery and 0 after reopen. Slice 11's helper evidence already proved the root-owned journal restores the original battery Low Power Mode only when the current value is still the value Phin wrote.
+
+A final slice-12 engine regression test, `a_user_low_power_mode_change_cancels_phins_restore_ownership`, covers the remaining ownership transition: after Phin has enabled Low Power Mode, an externally observed change back to false cancels Phin's restore ownership, so plugging in/opening later does not emit another Phin write. The existing positive test `low_power_mode_is_set_while_closed_on_battery_and_restored_when_the_condition_ends` covers the normal enable/restore path. `a_low_power_write_finishing_during_override_release_does_not_reopen_restore_work` covers the asynchronous race where a Low Power Mode write finishes only after override release has begun.
+
+## End of session while closed: restore before sleep
+
+Stage: `04-end-of-session-sleep`
+
+The drill used a 40-second session and closed the lid. The session ended naturally while closed. Monitor transition:
+
+  2026-12-15T13:50:40Z lid=closed override=true  locked=true disablesleep=1 pmset_lpm=1 status_lpm=true  awake=true  stop=None
+  2026-12-15T13:50:41Z lid=closed override=false locked=true disablesleep=0 pmset_lpm=0 status_lpm=false awake=false stop=timer
+
+History records:
+
+  session_stopped ... reason="timer" detail="the session timer ended"
+
+The Mac did not sleep before restoration. Restoration was visible one second after the timer stop, and the monitor continued for six more restored samples before its sleep gap. The independent power log shows the exact ordering:
+
+  2026-12-15 20:50:40 +0700 Assertions  PID 23332(Phin) Released PreventUserIdleSystemSleep "Phin: Keep awake"
+  2026-12-15 20:50:45 +0700 Sleep       Entering Sleep state due to 'Software Sleep pid=24229'
+
+The monitor then had an 86-second sleep gap. After wake the app was idle, `last_stop.reason=timer`, and both `disablesleep` and Low Power Mode were 0. This verifies the rule that the last session ending while closed restores settings before sleep whatever the end action; it also verifies the asynchronous release/sleep ordering fixed during this slice.
+
+## Charger-only power loss: restore before sleep
+
+Stage: `05-charger-only-power-loss`
+
+Settings enabled charger-only lid-closed operation. After unplugging while closed, monitor transition:
+
+  2026-12-15T13:53:14Z lid=closed override=true  locked=true disablesleep=1 awake=true  stop=None
+  2026-12-15T13:53:15Z lid=closed override=false locked=true disablesleep=0 awake=false stop=power_lost
+
+History records:
+
+  session_stopped ... reason="power_lost" detail="power was lost while the lid was closed"
+
+Again the monitor continued for six restored samples before sleep. The independent power log shows:
+
+  2026-12-15 20:53:15 +0700 Assertions  PID 25427(Phin) Released PreventUserIdleSystemSleep "Phin: Keep awake"
+  2026-12-15 20:53:20 +0700 Sleep       Entering Sleep state due to 'Software Sleep pid=25946'
+
+The monitor then had a 58-second sleep gap. After wake, status had no sessions, `last_stop.reason=power_lost`, blocker `charger_required` with detail `lid-closed use is only allowed while plugged in`, and `disablesleep`/Low Power Mode were both restored to 0. The user-confirmed sleep marker was yes.
+
+## External display handoff
+
+The first drill exposed a real fact-source bug. Phin initially used `CGGetActiveDisplayList`; during the lid-close clamshell transition macOS briefly treated the external display as inactive, so the app momentarily classified it as disconnected and reacquired its override for about two seconds. The first drill therefore released correctly but was not acceptance-grade.
+
+The fact source was changed to `CGGetOnlineDisplayList`, which represents connected/online display hardware rather than only active displays. The application was rebuilt and development-signed, and only the external-display drill was rerun.
+
+Re-drill result:
+
+  initial_override: yes
+  release_on_display_connect: yes
+  user_saw_external_clamshell: yes
+  reacquire_after_disconnect: yes
+  gaps_over_3s: []
+  awake_false_samples: 0
+
+Across all 29 lid-closed samples in the re-drill:
+
+  external_display=true: 29
+  override=true:        0
+  override=false:       29
+
+Release and closed-lid excerpts:
+
+  2026-12-16T02:50:49Z lid=open external=false override=true  disablesleep=1 awake=true
+  2026-12-16T02:50:51Z lid=open external=true  override=false disablesleep=0 awake=true
+  2026-12-16T02:51:08Z lid=closed external=true override=false disablesleep=0 awake=true
+  2026-12-16T02:51:13Z lid=closed external=true override=false disablesleep=0 awake=true
+
+Disconnect/reacquire excerpt:
+
+  2026-12-16T02:51:57Z lid=open external=false override=false disablesleep=0 awake=true
+  2026-12-16T02:51:58Z lid=open external=false override=true  disablesleep=1 awake=true
+
+The user confirmed that the external display remained active while the lid was closed. This verifies that Phin releases its override and defers to macOS clamshell behavior while the display is connected, without flapping during the close transition, and reacquires only after removal when an eligible session still needs the override.
+
+## Stricter lid-closed limits and fallback semantics
+
+The safety-policy matrix is covered at the public engine seam by fake-clock tests. In particular, lid-closed battery/heat thresholds prevent new override acquisition but do not abruptly release an already confirmed override: they produce the recoverable warning first, and the override is released only if the safety stop actually happens. Relevant passing tests include:
+
+  - `lid_closed_battery_and_heat_limits_are_stricter_than_lid_open_limits`
+  - `lid_closed_safety_limits_warn_without_releasing_the_override_and_can_recover`
+  - `lid_closed_on_battery_time_pauses_when_open_or_plugged_in`
+  - `same_boot_recovery_preserves_lid_closed_on_battery_accounting`
+  - `opening_the_lid_after_the_closed_battery_budget_is_spent_still_stops`
+  - `an_inherited_lid_preference_falls_back_to_a_confirmed_lid_open_session`
+  - `an_explicit_lid_closed_request_is_unavailable_when_the_helper_is_not_approved`
+  - `an_explicit_lid_closed_request_is_unavailable_when_the_global_setting_is_off`
+  - `a_confirmed_override_is_required_before_the_menu_says_the_lid_can_close`
+  - `closing_the_lid_with_a_confirmed_override_locks_and_turns_the_display_off`
+  - `an_override_confirmed_after_the_lid_closes_still_locks_and_turns_the_display_off`
+  - `a_failed_lock_confirmation_releases_the_override_before_requesting_sleep`
+  - `an_external_display_releases_phins_override_and_defers_to_macos`
+  - `releasing_for_an_external_display_does_not_cancel_lock_confirmation`
+  - `charger_only_mode_releases_and_sleeps_when_power_is_lost_while_closed`
+  - `a_low_power_write_finishing_during_override_release_does_not_reopen_restore_work`
+  - `sleep_while_closed_waits_for_the_override_release_attempt_to_finish`
+  - `losing_a_required_reading_releases_the_override_but_keeps_an_inherited_lid_open_session`
+  - `the_lid_closed_preference_off_does_not_acquire_an_override`
+
+The defaults rendered in `ui-settings.png` are the required stricter values: lid-closed battery floor 30%, lid-closed heat threshold Warm, and lid-closed on-battery maximum 4 hours. Engine tests cover the cumulative clock and its pause while the lid is open or the Mac is plugged in.
+
+## Final machine state and user observation
+
+The hardware wizard finished with:
+
+  final.disablesleep=0
+  final.lowpowermode=0
+  final.user_reported_anomaly=no
+
+The focused external re-drill also finished with `after_stop_disablesleep=0` and `after_stop_lowpowermode=0`. Remaining `caffeinate` assertions seen during the drill belonged to the surrounding Orca/terminal environment, not to Phin; no Phin power assertions or helper override remained at the end.
+
+## Caveats
+
+  - The full self-test user flow is intentionally slice 13. Slice 12 implements and enforces the self-test fact in eligibility; the hardware drills supplied that fact through the debug-only environment override so the real lock/power paths could be validated now.
+  - Physical clicking still cannot be automated without assistive access. Menu and Settings evidence was rendered through the production SwiftUI model and inspected as committed images; the hardware behavior itself was exercised by the real signed application/helper.
+  - Real 30% battery, Warm thermal pressure, and four hours of closed-on-battery operation were not induced on hardware. Those exact limits and pause accounting are covered by deterministic fake-clock engine tests; hardware validated the real power/lock/sleep integration.

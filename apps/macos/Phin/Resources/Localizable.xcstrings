@@ -1212,6 +1212,402 @@
           }
         }
       }
+    },
+    "menu.lid_blocker.battery_reading": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The battery level reading is unavailable."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.charger_required": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug in to use lid-closed mode."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.checking": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the power helper…"
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.desktop_inactive": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin isn't in the active desktop session."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.disabled": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake with the lid closed is off in Settings."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.external_display": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An external display is connected; macOS is handling the lid."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.helper_not_approved": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power helper isn't approved yet."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.lid_reading": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lid reading is unavailable."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.no_active_session": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a session before closing the lid."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.not_apple_silicon": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid-closed mode needs an Apple silicon MacBook."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.power_reading": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power source reading is unavailable."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.self_test_needed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac hasn't passed the lid-closed self-test yet."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.thermal_reading": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The thermal state reading is unavailable."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.unsupported_macos": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid-closed mode isn't available on this macOS version yet."
+          }
+        }
+      }
+    },
+    "menu.lid_override_confirmed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power helper confirmed the override."
+          }
+        }
+      }
+    },
+    "menu.stop_reason.lock_failed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the screen lock couldn't be confirmed"
+          }
+        }
+      }
+    },
+    "menu.stop_reason.power_lost": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "power was lost"
+          }
+        }
+      }
+    },
+    "menu.you_can_close_lid": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can close the lid"
+          }
+        }
+      }
+    },
+    "settings.agent_requests": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent requests"
+          }
+        }
+      }
+    },
+    "settings.battery_floor_closed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop at battery level (lid closed)"
+          }
+        }
+      }
+    },
+    "settings.cap.1h": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
+    "settings.cap.2h": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 hours"
+          }
+        }
+      }
+    },
+    "settings.heat_closed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop when my Mac gets (lid closed)"
+          }
+        }
+      }
+    },
+    "settings.keep_awake_lid_closed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake with the lid closed"
+          }
+        }
+      }
+    },
+    "settings.let_agents_lid_closed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let agents use lid-closed mode"
+          }
+        }
+      }
+    },
+    "settings.let_agents_lid_closed.detail": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They still follow your battery, heat, and time limits."
+          }
+        }
+      }
+    },
+    "settings.lid_closed": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid closed"
+          }
+        }
+      }
+    },
+    "settings.lid_closed_battery_cap": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid closed on battery, at most"
+          }
+        }
+      }
+    },
+    "settings.lid_closed_only_plugged_in": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow lid-closed use only while plugged in"
+          }
+        }
+      }
+    },
+    "settings.turn_off_screen_lock": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off the screen and lock"
+          }
+        }
+      }
+    },
+    "settings.turn_off_screen_lock.detail": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin locks your Mac when the lid closes. If the lock can't be confirmed, normal sleep is restored."
+          }
+        }
+      }
+    },
+    "settings.use_low_power_battery": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Low Power Mode on battery"
+          }
+        }
+      }
+    },
+    "settings.use_low_power_battery.detail": {
+      "comment": "",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns Low Power Mode on while the lid is closed on battery, then turns it back off unless you changed it."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

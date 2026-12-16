@@ -8,6 +8,7 @@ pub const GRACE_SECONDS: u64 = 3 * 60;
 pub const CAP_WARNING_SECONDS: u64 = 60;
 pub const SAFETY_WARNING_SECONDS: u64 = 60;
 pub const SAFETY_CONDITION_SECONDS: u64 = 3 * 60;
+pub const DEFAULT_LID_CLOSED_ON_BATTERY_CAP_SECONDS: u64 = 4 * 60 * 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EngineTime {
@@ -61,6 +62,24 @@ pub enum PowerSource {
     Battery,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LidModeRequest {
+    #[default]
+    Inherit,
+    LidOpen,
+    LidClosed,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LidEligibilityFacts {
+    pub apple_silicon_macbook: bool,
+    pub tested_macos_major: bool,
+    pub self_test_passed: bool,
+    pub helper_approved: bool,
+    pub active_desktop_session: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ThermalState {
@@ -87,6 +106,8 @@ pub enum StopReason {
     BatteryFloor,
     Heat,
     BatteryTemp,
+    PowerLost,
+    LockFailed,
     #[serde(rename = "mac_slept")]
     MacSleep,
 }
@@ -100,6 +121,8 @@ impl StopReason {
             Self::BatteryFloor => "battery_floor",
             Self::Heat => "heat",
             Self::BatteryTemp => "battery_temp",
+            Self::PowerLost => "power_lost",
+            Self::LockFailed => "lock_failed",
             Self::MacSleep => "mac_slept",
         }
     }
@@ -112,6 +135,8 @@ impl StopReason {
             Self::BatteryFloor => "the battery limit was reached",
             Self::Heat => "the heat limit was reached",
             Self::BatteryTemp => "the battery temperature limit was reached",
+            Self::PowerLost => "power was lost while the lid was closed",
+            Self::LockFailed => "Phin couldn't confirm the screen lock",
             Self::MacSleep => "your Mac went to sleep",
         }
     }
@@ -153,7 +178,21 @@ pub enum EngineEffect {
         effect_id: u64,
         assertion_id: u32,
     },
+    AcquireLidOverride {
+        effect_id: u64,
+    },
+    ReleaseLidOverride {
+        effect_id: u64,
+    },
+    SetBatteryLowPowerMode {
+        effect_id: u64,
+        enabled: bool,
+    },
     LockScreen,
+    LockScreenAndConfirm {
+        effect_id: u64,
+    },
+    DisplayOff,
     SleepNow,
     NotifySafetyStopComing {
         reason: StopReason,
@@ -169,7 +208,59 @@ pub enum EngineEffect {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LidGuidance {
-    KeepOpenNotSetUp,
+    KeepOpen,
+    YouCanCloseLid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LidBlockerReason {
+    NotAppleSiliconMacBook,
+    UnsupportedMacOS,
+    SelfTestNeeded,
+    HelperNotApproved,
+    DesktopSessionInactive,
+    LidReadingUnavailable,
+    PowerReadingUnavailable,
+    BatteryReadingUnavailable,
+    ThermalReadingUnavailable,
+    BatteryFloor,
+    Heat,
+    ChargerRequired,
+    ExternalDisplay,
+    LidClosedDisabled,
+    NoActiveSession,
+    Checking,
+    HelperUnavailable,
+}
+
+impl LidBlockerReason {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NotAppleSiliconMacBook => "not_apple_silicon_macbook",
+            Self::UnsupportedMacOS => "unsupported_macos",
+            Self::SelfTestNeeded => "self_test_needed",
+            Self::HelperNotApproved => "helper_not_approved",
+            Self::DesktopSessionInactive => "desktop_session_inactive",
+            Self::LidReadingUnavailable => "lid_reading_unavailable",
+            Self::PowerReadingUnavailable => "power_reading_unavailable",
+            Self::BatteryReadingUnavailable => "battery_reading_unavailable",
+            Self::ThermalReadingUnavailable => "thermal_reading_unavailable",
+            Self::BatteryFloor => "battery_floor",
+            Self::Heat => "heat",
+            Self::ChargerRequired => "charger_required",
+            Self::ExternalDisplay => "external_display",
+            Self::LidClosedDisabled => "lid_closed_disabled",
+            Self::NoActiveSession => "no_active_session",
+            Self::Checking => "checking",
+            Self::HelperUnavailable => "helper_unavailable",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LidBlockerSnapshot {
+    pub reason: LidBlockerReason,
+    pub detail: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,6 +273,8 @@ pub struct SessionSnapshot {
     pub ends_at_continuous_ms: Option<ContinuousMillis>,
     pub ends_at_unix_ms: Option<UnixMillis>,
     pub keeps_display_on: bool,
+    pub requested_lid_mode: LidModeRequest,
+    pub effective_lid_closed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,6 +297,22 @@ pub struct StartBlockerSnapshot {
     pub detail: String,
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_lid_closed_battery_floor_percent() -> u8 {
+    30
+}
+
+fn default_lid_closed_heat_limit() -> ThermalState {
+    ThermalState::Fair
+}
+
+fn default_lid_closed_on_battery_cap_seconds() -> Option<u64> {
+    Some(DEFAULT_LID_CLOSED_ON_BATTERY_CAP_SECONDS)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EngineSettings {
     pub end_action: EndAction,
@@ -212,6 +321,22 @@ pub struct EngineSettings {
     pub lid_open_battery_floor_percent: u8,
     pub lid_open_heat_limit: ThermalState,
     pub battery_temperature_limit_hundredths_celsius: i32,
+    #[serde(default = "default_true")]
+    pub keep_awake_with_lid_closed: bool,
+    #[serde(default = "default_true")]
+    pub turn_off_screen_and_lock: bool,
+    #[serde(default)]
+    pub lid_closed_only_when_plugged_in: bool,
+    #[serde(default = "default_lid_closed_battery_floor_percent")]
+    pub lid_closed_battery_floor_percent: u8,
+    #[serde(default = "default_lid_closed_heat_limit")]
+    pub lid_closed_heat_limit: ThermalState,
+    #[serde(default = "default_lid_closed_on_battery_cap_seconds")]
+    pub lid_closed_on_battery_cap_seconds: Option<u64>,
+    #[serde(default = "default_true")]
+    pub use_low_power_mode_on_battery: bool,
+    #[serde(default = "default_true")]
+    pub let_agents_use_lid_closed: bool,
 }
 
 impl Default for EngineSettings {
@@ -223,6 +348,14 @@ impl Default for EngineSettings {
             lid_open_battery_floor_percent: 20,
             lid_open_heat_limit: ThermalState::Serious,
             battery_temperature_limit_hundredths_celsius: 4_500,
+            keep_awake_with_lid_closed: true,
+            turn_off_screen_and_lock: true,
+            lid_closed_only_when_plugged_in: false,
+            lid_closed_battery_floor_percent: 30,
+            lid_closed_heat_limit: ThermalState::Fair,
+            lid_closed_on_battery_cap_seconds: Some(DEFAULT_LID_CLOSED_ON_BATTERY_CAP_SECONDS),
+            use_low_power_mode_on_battery: true,
+            let_agents_use_lid_closed: true,
         }
     }
 }
@@ -232,7 +365,10 @@ pub struct EngineSnapshot {
     pub lifecycle: SessionLifecycleState,
     pub sessions: Vec<SessionSnapshot>,
     pub lid_guidance: LidGuidance,
+    pub lid_blocker: Option<LidBlockerSnapshot>,
+    pub lid_override_active: bool,
     pub lid_closed: Option<bool>,
+    pub external_display_connected: Option<bool>,
     pub power_source: PowerSource,
     pub battery_percent: Option<u8>,
     pub thermal_state: Option<ThermalState>,
@@ -244,6 +380,15 @@ pub struct EngineSnapshot {
     pub lid_open_battery_floor_percent: u8,
     pub lid_open_heat_limit: ThermalState,
     pub battery_temperature_limit_hundredths_celsius: i32,
+    pub keep_awake_with_lid_closed: bool,
+    pub turn_off_screen_and_lock: bool,
+    pub lid_closed_only_when_plugged_in: bool,
+    pub lid_closed_battery_floor_percent: u8,
+    pub lid_closed_heat_limit: ThermalState,
+    pub lid_closed_on_battery_cap_seconds: Option<u64>,
+    pub use_low_power_mode_on_battery: bool,
+    pub let_agents_use_lid_closed: bool,
+    pub lid_closed_on_battery_elapsed_ms: u64,
     pub awake_period_started_at_continuous_ms: Option<ContinuousMillis>,
     pub cap_ends_at_continuous_ms: Option<ContinuousMillis>,
     pub cap_ends_at_unix_ms: Option<UnixMillis>,
@@ -264,6 +409,8 @@ pub struct PersistentSession {
     pub started_at: EngineTime,
     pub ends_at: Option<EngineTime>,
     pub keeps_display_on: bool,
+    #[serde(default)]
+    pub requested_lid_mode: LidModeRequest,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,6 +426,12 @@ pub struct PersistentEngineState {
     pub heat_warning_started_at: Option<EngineTime>,
     pub battery_temperature_since: Option<EngineTime>,
     pub battery_temperature_warning_started_at: Option<EngineTime>,
+    #[serde(default)]
+    pub grace_needs_lid_override: bool,
+    #[serde(default)]
+    pub lid_closed_on_battery_elapsed_ms: u64,
+    #[serde(default)]
+    pub lid_closed_on_battery_accounted_at_continuous_ms: Option<ContinuousMillis>,
 }
 
 #[derive(Debug, Clone)]
@@ -289,6 +442,7 @@ struct Session {
     started_at: EngineTime,
     ends_at: Option<EngineTime>,
     keeps_display_on: bool,
+    requested_lid_mode: LidModeRequest,
 }
 
 #[derive(Debug)]
@@ -322,6 +476,29 @@ pub struct PhinEngine {
     battery_temperature_since: Option<EngineTime>,
     battery_temperature_warning_started_at: Option<EngineTime>,
     lid_closed: Option<bool>,
+    external_display_connected: Option<bool>,
+    lid_eligibility_facts: LidEligibilityFacts,
+    keep_awake_with_lid_closed: bool,
+    turn_off_screen_and_lock: bool,
+    lid_closed_only_when_plugged_in: bool,
+    lid_closed_battery_floor_percent: u8,
+    lid_closed_heat_limit: ThermalState,
+    lid_closed_on_battery_cap_seconds: Option<u64>,
+    use_low_power_mode_on_battery: bool,
+    let_agents_use_lid_closed: bool,
+    grace_needs_lid_override: bool,
+    pending_lid_override_acquire_effect_id: Option<u64>,
+    pending_lid_override_release_effect_id: Option<u64>,
+    lid_override_active: bool,
+    sleep_after_lid_override_release: bool,
+    lid_override_helper_error: Option<String>,
+    pending_battery_low_power_effect_id: Option<u64>,
+    pending_battery_low_power_effect_is_stale: bool,
+    battery_low_power_set_by_phin: bool,
+    battery_low_power_changed_by_user: bool,
+    pending_lock_confirmation_effect_id: Option<u64>,
+    lid_closed_on_battery_elapsed_ms: u64,
+    lid_closed_on_battery_accounted_at_continuous_ms: Option<ContinuousMillis>,
     automatic_requests_paused: bool,
 }
 
@@ -360,6 +537,29 @@ impl PhinEngine {
             battery_temperature_since: None,
             battery_temperature_warning_started_at: None,
             lid_closed: None,
+            external_display_connected: None,
+            lid_eligibility_facts: LidEligibilityFacts::default(),
+            keep_awake_with_lid_closed: true,
+            turn_off_screen_and_lock: true,
+            lid_closed_only_when_plugged_in: false,
+            lid_closed_battery_floor_percent: 30,
+            lid_closed_heat_limit: ThermalState::Fair,
+            lid_closed_on_battery_cap_seconds: Some(DEFAULT_LID_CLOSED_ON_BATTERY_CAP_SECONDS),
+            use_low_power_mode_on_battery: true,
+            let_agents_use_lid_closed: true,
+            grace_needs_lid_override: false,
+            pending_lid_override_acquire_effect_id: None,
+            pending_lid_override_release_effect_id: None,
+            lid_override_active: false,
+            sleep_after_lid_override_release: false,
+            lid_override_helper_error: None,
+            pending_battery_low_power_effect_id: None,
+            pending_battery_low_power_effect_is_stale: false,
+            battery_low_power_set_by_phin: false,
+            battery_low_power_changed_by_user: false,
+            pending_lock_confirmation_effect_id: None,
+            lid_closed_on_battery_elapsed_ms: 0,
+            lid_closed_on_battery_accounted_at_continuous_ms: None,
             automatic_requests_paused: false,
         }
     }
@@ -369,8 +569,18 @@ impl PhinEngine {
         duration_seconds: Option<u64>,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
+        self.start_user_session_with_lid_mode(duration_seconds, LidModeRequest::Inherit, at)
+            .unwrap_or_default()
+    }
+
+    pub fn start_user_session_with_lid_mode(
+        &mut self,
+        duration_seconds: Option<u64>,
+        lid_mode: LidModeRequest,
+        at: EngineTime,
+    ) -> Result<Vec<EngineEffect>, LidBlockerSnapshot> {
         let requested_end = duration_seconds.map(|seconds| at.after_seconds(seconds));
-        self.start_user_session_with_end(requested_end, at)
+        self.start_user_session_with_end(requested_end, lid_mode, at)
     }
 
     pub fn start_user_session_until(
@@ -383,22 +593,32 @@ impl PhinEngine {
             continuous_ms: at.continuous_ms.saturating_add(duration_ms),
             unix_ms: target_unix_ms,
         };
-        self.start_user_session_with_end(Some(requested_end), at)
+        self.start_user_session_with_end(Some(requested_end), LidModeRequest::Inherit, at)
+            .unwrap_or_default()
     }
 
     fn start_user_session_with_end(
         &mut self,
         requested_end: Option<EngineTime>,
+        lid_mode: LidModeRequest,
         at: EngineTime,
-    ) -> Vec<EngineEffect> {
+    ) -> Result<Vec<EngineEffect>, LidBlockerSnapshot> {
         self.last_time = at;
+        if lid_mode == LidModeRequest::LidClosed
+            && let Some(blocker) = self.lid_eligibility_blocker()
+        {
+            return Err(blocker);
+        }
         if self.start_blocker().is_some() {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         self.automatic_requests_paused = false;
         self.grace_ends_at = None;
+        self.grace_needs_lid_override = false;
+        self.sleep_after_lid_override_release = false;
         if self.awake_period_started_at.is_none() {
             self.awake_period_started_at = Some(at);
+            self.reset_lid_closed_on_battery_time(at);
         }
 
         let ends_at = requested_end.map(|end| self.clamp_to_cap(end));
@@ -413,6 +633,7 @@ impl PhinEngine {
             started_at: at,
             ends_at,
             keeps_display_on: self.keep_screen_on,
+            requested_lid_mode: lid_mode,
         });
         self.last_error = None;
 
@@ -426,8 +647,9 @@ impl PhinEngine {
             });
         }
         effects.extend(self.sync_display_assertion());
+        effects.extend(self.reevaluate_lid_override(at));
         effects.push(EngineEffect::AppendLog { entry: started_log });
-        effects
+        Ok(effects)
     }
 
     pub fn start_agent_session(
@@ -441,8 +663,11 @@ impl PhinEngine {
             return Vec::new();
         }
         self.grace_ends_at = None;
+        self.grace_needs_lid_override = false;
+        self.sleep_after_lid_override_release = false;
         if self.awake_period_started_at.is_none() {
             self.awake_period_started_at = Some(at);
+            self.reset_lid_closed_on_battery_time(at);
         }
 
         let ends_at = duration_seconds.map(|seconds| self.clamp_to_cap(at.after_seconds(seconds)));
@@ -457,6 +682,7 @@ impl PhinEngine {
             started_at: at,
             ends_at,
             keeps_display_on: false,
+            requested_lid_mode: LidModeRequest::Inherit,
         });
         self.last_error = None;
 
@@ -470,6 +696,7 @@ impl PhinEngine {
             });
         }
         effects.extend(self.sync_display_assertion());
+        effects.extend(self.reevaluate_lid_override(at));
         effects.push(EngineEffect::AppendLog { entry: started_log });
         effects
     }
@@ -525,7 +752,11 @@ impl PhinEngine {
         let stopped_sessions = std::mem::take(&mut self.sessions);
         self.automatic_requests_paused = true;
         self.record_last_stop(StopReason::UserStop, at);
+        let must_sleep_with_lid_closed = self.must_sleep_after_end_with_lid_closed();
         let mut effects = self.release_awake_period();
+        if must_sleep_with_lid_closed {
+            effects.extend(self.sleep_after_override_restore_effect());
+        }
         for session in stopped_sessions {
             effects.push(EngineEffect::AppendLog {
                 entry: Self::stopped_log_entry(&session, StopReason::UserStop, None, at),
@@ -589,6 +820,7 @@ impl PhinEngine {
 
     pub fn tick(&mut self, at: EngineTime) -> Vec<EngineEffect> {
         self.last_time = at;
+        self.account_lid_closed_on_battery_time(at);
         if self.awake_period_started_at.is_none() {
             return Vec::new();
         }
@@ -644,12 +876,17 @@ impl PhinEngine {
 
         if let Some(grace_end) = self.grace_ends_at {
             if at.continuous_ms >= grace_end.continuous_ms {
+                let must_sleep_with_lid_closed = self.must_sleep_after_end_with_lid_closed();
                 effects.extend(self.release_awake_period());
+                if must_sleep_with_lid_closed {
+                    effects.extend(self.sleep_after_override_restore_effect());
+                }
             }
             return effects;
         }
 
         let before = self.sessions.len();
+        let override_needed_before_expiry = self.lid_override_needed();
         let (expired, remaining): (Vec<_>, Vec<_>) = std::mem::take(&mut self.sessions)
             .into_iter()
             .partition(|session| {
@@ -668,6 +905,7 @@ impl PhinEngine {
             });
         }
         if self.sessions.is_empty() {
+            self.grace_needs_lid_override = override_needed_before_expiry;
             effects.extend(self.finish_last_session_natural_end(at));
             effects
         } else {
@@ -771,6 +1009,7 @@ impl PhinEngine {
         battery_percent: Option<u8>,
         at: EngineTime,
     ) -> Vec<EngineEffect> {
+        self.account_lid_closed_on_battery_time(at);
         self.power_source = source;
         self.battery_percent = battery_percent;
         self.fact_update_effects(at)
@@ -795,8 +1034,17 @@ impl PhinEngine {
     }
 
     pub fn low_power_mode_changed(&mut self, enabled: bool, at: EngineTime) -> Vec<EngineEffect> {
+        let was_enabled = self.low_power_mode == Some(true);
         self.low_power_mode = Some(enabled);
-        self.tick(at)
+        if self.battery_low_power_set_by_phin
+            && self.pending_battery_low_power_effect_id.is_none()
+            && was_enabled
+            && !enabled
+        {
+            self.battery_low_power_set_by_phin = false;
+            self.battery_low_power_changed_by_user = true;
+        }
+        self.fact_update_effects(at)
     }
 
     pub fn set_lid_open_battery_floor_percent(
@@ -826,10 +1074,239 @@ impl PhinEngine {
         self.fact_update_effects(at)
     }
 
+    pub fn set_keep_awake_with_lid_closed(
+        &mut self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.keep_awake_with_lid_closed = enabled;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_turn_off_screen_and_lock(&mut self, enabled: bool) {
+        self.turn_off_screen_and_lock = enabled;
+    }
+
+    pub fn set_lid_closed_only_when_plugged_in(
+        &mut self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_closed_only_when_plugged_in = enabled;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_lid_closed_battery_floor_percent(
+        &mut self,
+        percent: u8,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_closed_battery_floor_percent = percent;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_lid_closed_heat_limit(
+        &mut self,
+        limit: ThermalState,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_closed_heat_limit = limit;
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_lid_closed_on_battery_cap(
+        &mut self,
+        seconds: Option<u64>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.lid_closed_on_battery_cap_seconds = seconds;
+        self.tick(at)
+    }
+
+    pub fn set_use_low_power_mode_on_battery(
+        &mut self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.use_low_power_mode_on_battery = enabled;
+        if enabled {
+            self.battery_low_power_changed_by_user = false;
+        }
+        self.fact_update_effects(at)
+    }
+
+    pub fn set_let_agents_use_lid_closed(
+        &mut self,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.let_agents_use_lid_closed = enabled;
+        self.fact_update_effects(at)
+    }
+
     pub fn lid_state_changed(&mut self, closed: bool, at: EngineTime) -> Vec<EngineEffect> {
+        self.lid_reading_changed(Some(closed), at)
+    }
+
+    pub fn lid_reading_changed(
+        &mut self,
+        closed: Option<bool>,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
         self.last_time = at;
-        self.lid_closed = Some(closed);
-        self.sync_display_assertion()
+        if self.lid_closed == closed {
+            return Vec::new();
+        }
+        self.account_lid_closed_on_battery_time(at);
+        self.lid_closed = closed;
+        let mut effects = self.fact_update_effects(at);
+        effects.extend(self.sync_display_assertion());
+        effects.extend(self.lock_and_display_off_effects_for_closed_lid());
+        effects
+    }
+
+    pub fn external_display_changed(
+        &mut self,
+        connected: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.external_display_connected == Some(connected) {
+            return Vec::new();
+        }
+        self.external_display_connected = Some(connected);
+        self.fact_update_effects(at)
+    }
+
+    pub fn lid_eligibility_facts_changed(
+        &mut self,
+        facts: LidEligibilityFacts,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.lid_eligibility_facts != facts {
+            self.lid_eligibility_facts = facts;
+            self.lid_override_helper_error = None;
+        }
+        self.fact_update_effects(at)
+    }
+
+    pub fn lid_override_acquired(&mut self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lid_override_acquire_effect_id == Some(effect_id)
+            && self.lid_override_needed()
+            && self.lid_eligibility_blocker().is_none()
+        {
+            self.pending_lid_override_acquire_effect_id = None;
+            self.lid_override_active = true;
+            self.lid_override_helper_error = None;
+            let mut effects = self.reevaluate_lid_override(at);
+            effects.extend(self.lock_and_display_off_effects_for_closed_lid());
+            return effects;
+        }
+
+        vec![EngineEffect::ReleaseLidOverride {
+            effect_id: self.take_next_effect_id(),
+        }]
+    }
+
+    pub fn lid_override_acquire_failed(
+        &mut self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lid_override_acquire_effect_id == Some(effect_id) {
+            self.pending_lid_override_acquire_effect_id = None;
+            self.lid_override_helper_error = Some(message);
+        }
+        self.reevaluate_lid_override(at)
+    }
+
+    pub fn lid_override_released(&mut self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lid_override_release_effect_id == Some(effect_id) {
+            self.pending_lid_override_release_effect_id = None;
+        }
+        self.sleep_after_release_completion_effect()
+    }
+
+    pub fn lid_override_release_failed(
+        &mut self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lid_override_release_effect_id == Some(effect_id) {
+            self.pending_lid_override_release_effect_id = None;
+        }
+        self.last_error = Some(message);
+        self.sleep_after_release_completion_effect()
+    }
+
+    pub fn battery_low_power_mode_applied(
+        &mut self,
+        effect_id: u64,
+        enabled: bool,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        self.low_power_mode = Some(enabled);
+        if self.pending_battery_low_power_effect_id == Some(effect_id) {
+            self.pending_battery_low_power_effect_id = None;
+            let stale = std::mem::take(&mut self.pending_battery_low_power_effect_is_stale);
+            if !stale {
+                self.battery_low_power_set_by_phin = enabled;
+            }
+            return Vec::new();
+        }
+        if enabled {
+            self.battery_low_power_set_by_phin = true;
+            return self.sync_battery_low_power_mode();
+        }
+        Vec::new()
+    }
+
+    pub fn battery_low_power_mode_failed(
+        &mut self,
+        effect_id: u64,
+        message: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_battery_low_power_effect_id == Some(effect_id) {
+            self.pending_battery_low_power_effect_id = None;
+            self.pending_battery_low_power_effect_is_stale = false;
+        }
+        self.last_error = Some(message);
+        Vec::new()
+    }
+
+    pub fn lock_screen_confirmed(&mut self, effect_id: u64, at: EngineTime) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lock_confirmation_effect_id == Some(effect_id) {
+            self.pending_lock_confirmation_effect_id = None;
+        }
+        Vec::new()
+    }
+
+    pub fn lock_screen_confirmation_failed(
+        &mut self,
+        effect_id: u64,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        self.last_time = at;
+        if self.pending_lock_confirmation_effect_id != Some(effect_id) {
+            return Vec::new();
+        }
+        self.pending_lock_confirmation_effect_id = None;
+        self.end_for_immediate_lid_shutdown(
+            StopReason::LockFailed,
+            "Phin couldn't confirm the screen lock".to_string(),
+            at,
+        )
     }
 
     pub fn set_end_action(&mut self, action: EndAction) {
@@ -861,6 +1338,14 @@ impl PhinEngine {
             lid_open_heat_limit: self.lid_open_heat_limit,
             battery_temperature_limit_hundredths_celsius: self
                 .battery_temperature_limit_hundredths_celsius,
+            keep_awake_with_lid_closed: self.keep_awake_with_lid_closed,
+            turn_off_screen_and_lock: self.turn_off_screen_and_lock,
+            lid_closed_only_when_plugged_in: self.lid_closed_only_when_plugged_in,
+            lid_closed_battery_floor_percent: self.lid_closed_battery_floor_percent,
+            lid_closed_heat_limit: self.lid_closed_heat_limit,
+            lid_closed_on_battery_cap_seconds: self.lid_closed_on_battery_cap_seconds,
+            use_low_power_mode_on_battery: self.use_low_power_mode_on_battery,
+            let_agents_use_lid_closed: self.let_agents_use_lid_closed,
         }
     }
 
@@ -881,6 +1366,26 @@ impl PhinEngine {
             at,
         ));
         effects
+            .extend(self.set_keep_awake_with_lid_closed(settings.keep_awake_with_lid_closed, at));
+        self.set_turn_off_screen_and_lock(settings.turn_off_screen_and_lock);
+        effects.extend(
+            self.set_lid_closed_only_when_plugged_in(settings.lid_closed_only_when_plugged_in, at),
+        );
+        effects.extend(
+            self.set_lid_closed_battery_floor_percent(
+                settings.lid_closed_battery_floor_percent,
+                at,
+            ),
+        );
+        effects.extend(self.set_lid_closed_heat_limit(settings.lid_closed_heat_limit, at));
+        effects.extend(
+            self.set_lid_closed_on_battery_cap(settings.lid_closed_on_battery_cap_seconds, at),
+        );
+        effects.extend(
+            self.set_use_low_power_mode_on_battery(settings.use_low_power_mode_on_battery, at),
+        );
+        effects.extend(self.set_let_agents_use_lid_closed(settings.let_agents_use_lid_closed, at));
+        effects
     }
 
     pub fn persistent_state(&self) -> PersistentEngineState {
@@ -895,6 +1400,7 @@ impl PhinEngine {
                     started_at: session.started_at,
                     ends_at: session.ends_at,
                     keeps_display_on: session.keeps_display_on,
+                    requested_lid_mode: session.requested_lid_mode,
                 })
                 .collect(),
             awake_period_started_at: self.awake_period_started_at,
@@ -907,6 +1413,10 @@ impl PhinEngine {
             heat_warning_started_at: self.heat_warning_started_at,
             battery_temperature_since: self.battery_temperature_since,
             battery_temperature_warning_started_at: self.battery_temperature_warning_started_at,
+            grace_needs_lid_override: self.grace_needs_lid_override,
+            lid_closed_on_battery_elapsed_ms: self.lid_closed_on_battery_elapsed_ms,
+            lid_closed_on_battery_accounted_at_continuous_ms: self
+                .lid_closed_on_battery_accounted_at_continuous_ms,
         }
     }
 
@@ -929,6 +1439,14 @@ impl PhinEngine {
         self.grace_ends_at = state
             .grace_ends_at
             .filter(|end| end.continuous_ms > at.continuous_ms);
+        self.grace_needs_lid_override =
+            state.grace_needs_lid_override && self.grace_ends_at.is_some();
+        self.lid_closed_on_battery_elapsed_ms = state.lid_closed_on_battery_elapsed_ms;
+        self.lid_closed_on_battery_accounted_at_continuous_ms =
+            state.lid_closed_on_battery_accounted_at_continuous_ms;
+        self.awake_period_started_at = state.awake_period_started_at;
+        self.account_lid_closed_on_battery_time(at);
+        let saved_awake_period_started_at = state.awake_period_started_at;
         self.sessions = state
             .sessions
             .into_iter()
@@ -951,14 +1469,11 @@ impl PhinEngine {
                 started_at: session.started_at,
                 ends_at: session.ends_at,
                 keeps_display_on: session.keeps_display_on,
+                requested_lid_mode: session.requested_lid_mode,
             })
             .collect();
-        let awake_budget_is_spent = state
-            .awake_period_started_at
-            .and_then(|start| {
-                self.effective_general_cap_seconds()
-                    .map(|seconds| start.after_seconds(seconds))
-            })
+        let awake_budget_is_spent = saved_awake_period_started_at
+            .and_then(|_| self.cap_end_at())
             .is_some_and(|cap_end| cap_end.continuous_ms <= at.continuous_ms);
         if awake_budget_is_spent {
             self.sessions.clear();
@@ -971,10 +1486,12 @@ impl PhinEngine {
             self.heat_warning_started_at = None;
             self.battery_temperature_since = None;
             self.battery_temperature_warning_started_at = None;
+            self.grace_needs_lid_override = false;
+            self.lid_closed_on_battery_elapsed_ms = 0;
+            self.lid_closed_on_battery_accounted_at_continuous_ms = None;
             return Vec::new();
         }
 
-        self.awake_period_started_at = state.awake_period_started_at;
         self.battery_floor_warning_started_at = state.battery_floor_warning_started_at;
         self.heat_warning_started_at = state.heat_warning_started_at;
         self.battery_temperature_since = state.battery_temperature_since;
@@ -998,6 +1515,7 @@ impl PhinEngine {
             effect_id,
             assertion_name: "Phin: Keep awake".to_string(),
         }];
+        effects.extend(self.reevaluate_lid_override(at));
         effects.extend(self.update_safety_conditions(at));
         effects
     }
@@ -1039,10 +1557,15 @@ impl PhinEngine {
                     ends_at_continuous_ms: session.ends_at.map(|end| end.continuous_ms),
                     ends_at_unix_ms: session.ends_at.map(|end| end.unix_ms),
                     keeps_display_on: session.keeps_display_on,
+                    requested_lid_mode: session.requested_lid_mode,
+                    effective_lid_closed: self.session_effective_lid_closed(session),
                 })
                 .collect(),
-            lid_guidance: LidGuidance::KeepOpenNotSetUp,
+            lid_guidance: self.lid_guidance(),
+            lid_blocker: self.lid_status_blocker(),
+            lid_override_active: self.lid_override_active,
             lid_closed: self.lid_closed,
+            external_display_connected: self.external_display_connected,
             power_source: self.power_source,
             battery_percent: self.battery_percent,
             thermal_state: self.thermal_state,
@@ -1055,6 +1578,15 @@ impl PhinEngine {
             lid_open_heat_limit: self.lid_open_heat_limit,
             battery_temperature_limit_hundredths_celsius: self
                 .battery_temperature_limit_hundredths_celsius,
+            keep_awake_with_lid_closed: self.keep_awake_with_lid_closed,
+            turn_off_screen_and_lock: self.turn_off_screen_and_lock,
+            lid_closed_only_when_plugged_in: self.lid_closed_only_when_plugged_in,
+            lid_closed_battery_floor_percent: self.lid_closed_battery_floor_percent,
+            lid_closed_heat_limit: self.lid_closed_heat_limit,
+            lid_closed_on_battery_cap_seconds: self.lid_closed_on_battery_cap_seconds,
+            use_low_power_mode_on_battery: self.use_low_power_mode_on_battery,
+            let_agents_use_lid_closed: self.let_agents_use_lid_closed,
+            lid_closed_on_battery_elapsed_ms: self.lid_closed_on_battery_elapsed_ms,
             awake_period_started_at_continuous_ms: self
                 .awake_period_started_at
                 .map(|start| start.continuous_ms),
@@ -1070,9 +1602,338 @@ impl PhinEngine {
         }
     }
 
+    fn session_desires_lid_closed(&self, session: &Session) -> bool {
+        match session.requested_lid_mode {
+            LidModeRequest::LidClosed => self.keep_awake_with_lid_closed,
+            LidModeRequest::LidOpen => false,
+            LidModeRequest::Inherit => {
+                self.keep_awake_with_lid_closed
+                    && (session.owner == SessionOwner::User || self.let_agents_use_lid_closed)
+            }
+        }
+    }
+
+    fn session_effective_lid_closed(&self, session: &Session) -> bool {
+        self.lid_override_active && self.session_desires_lid_closed(session)
+    }
+
+    fn lid_override_needed(&self) -> bool {
+        self.grace_needs_lid_override
+            || self
+                .sessions
+                .iter()
+                .any(|session| self.session_desires_lid_closed(session))
+    }
+
+    fn reevaluate_lid_override(&mut self, _at: EngineTime) -> Vec<EngineEffect> {
+        let needed = self.lid_override_needed();
+        let blocker = if needed {
+            if self.lid_override_active {
+                self.lid_override_retention_blocker()
+            } else {
+                self.lid_eligibility_blocker()
+            }
+        } else {
+            None
+        };
+        let mut effects = Vec::new();
+        if needed && blocker.is_none() {
+            if !self.lid_override_active && self.pending_lid_override_acquire_effect_id.is_none() {
+                let effect_id = self.take_next_effect_id();
+                self.pending_lid_override_acquire_effect_id = Some(effect_id);
+                effects.push(EngineEffect::AcquireLidOverride { effect_id });
+            }
+        } else if self.lid_override_active || self.pending_lid_override_acquire_effect_id.is_some()
+        {
+            effects.extend(self.release_lid_override());
+        }
+        effects.extend(self.sync_battery_low_power_mode());
+        effects
+    }
+
+    fn release_lid_override(&mut self) -> Vec<EngineEffect> {
+        let had_pending_acquire = self.pending_lid_override_acquire_effect_id.take().is_some();
+        let was_active = self.lid_override_active;
+        self.lid_override_active = false;
+        if self.pending_battery_low_power_effect_id.is_some() {
+            self.pending_battery_low_power_effect_is_stale = true;
+        }
+        self.battery_low_power_set_by_phin = false;
+        self.battery_low_power_changed_by_user = false;
+        if was_active || had_pending_acquire {
+            let effect_id = self.take_next_effect_id();
+            self.pending_lid_override_release_effect_id = Some(effect_id);
+            vec![EngineEffect::ReleaseLidOverride { effect_id }]
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn sync_battery_low_power_mode(&mut self) -> Vec<EngineEffect> {
+        if self.pending_battery_low_power_effect_id.is_some() {
+            return Vec::new();
+        }
+        let should_enable = self.use_low_power_mode_on_battery
+            && self.lid_override_active
+            && self.lid_closed == Some(true)
+            && self.power_source == PowerSource::Battery;
+        if should_enable
+            && !self.battery_low_power_set_by_phin
+            && !self.battery_low_power_changed_by_user
+            && self.low_power_mode != Some(true)
+        {
+            let effect_id = self.take_next_effect_id();
+            self.pending_battery_low_power_effect_id = Some(effect_id);
+            self.pending_battery_low_power_effect_is_stale = false;
+            return vec![EngineEffect::SetBatteryLowPowerMode {
+                effect_id,
+                enabled: true,
+            }];
+        }
+        if !should_enable && self.battery_low_power_set_by_phin {
+            let effect_id = self.take_next_effect_id();
+            self.pending_battery_low_power_effect_id = Some(effect_id);
+            self.pending_battery_low_power_effect_is_stale = false;
+            return vec![EngineEffect::SetBatteryLowPowerMode {
+                effect_id,
+                enabled: false,
+            }];
+        }
+        Vec::new()
+    }
+
+    fn lid_guidance(&self) -> LidGuidance {
+        if self.lid_override_active {
+            LidGuidance::YouCanCloseLid
+        } else {
+            LidGuidance::KeepOpen
+        }
+    }
+
+    fn lid_status_blocker(&self) -> Option<LidBlockerSnapshot> {
+        if self.lid_override_active {
+            return None;
+        }
+        if !self.keep_awake_with_lid_closed {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::LidClosedDisabled,
+                detail: "Keep awake with the lid closed is off in Settings".to_string(),
+            });
+        }
+        if let Some(blocker) = self.lid_eligibility_blocker() {
+            return Some(blocker);
+        }
+        if !self.lid_override_needed() {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::NoActiveSession,
+                detail: "start a session before closing the lid".to_string(),
+            });
+        }
+        Some(LidBlockerSnapshot {
+            reason: LidBlockerReason::Checking,
+            detail: "checking the power helper".to_string(),
+        })
+    }
+
+    fn lid_eligibility_blocker(&self) -> Option<LidBlockerSnapshot> {
+        self.lid_eligibility_blocker_with_safety(true)
+    }
+
+    fn lid_override_retention_blocker(&self) -> Option<LidBlockerSnapshot> {
+        self.lid_eligibility_blocker_with_safety(false)
+    }
+
+    fn lid_eligibility_blocker_with_safety(
+        &self,
+        include_safety_limits: bool,
+    ) -> Option<LidBlockerSnapshot> {
+        if !self.keep_awake_with_lid_closed {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::LidClosedDisabled,
+                detail: "Keep awake with the lid closed is off in Settings".to_string(),
+            });
+        }
+        let facts = self.lid_eligibility_facts;
+        if !facts.apple_silicon_macbook {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::NotAppleSiliconMacBook,
+                detail: "lid-closed mode needs an Apple silicon MacBook".to_string(),
+            });
+        }
+        if !facts.tested_macos_major {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::UnsupportedMacOS,
+                detail: "lid-closed mode isn't available on this macOS version yet".to_string(),
+            });
+        }
+        if !facts.self_test_passed {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::SelfTestNeeded,
+                detail: "Phin hasn't checked lid-closed mode on this Mac yet".to_string(),
+            });
+        }
+        if !facts.helper_approved {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::HelperNotApproved,
+                detail: "the power helper isn't approved".to_string(),
+            });
+        }
+        if !facts.active_desktop_session {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::DesktopSessionInactive,
+                detail: "Phin isn't in the active desktop session".to_string(),
+            });
+        }
+        if self.lid_closed.is_none() {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::LidReadingUnavailable,
+                detail: "the lid reading is unavailable".to_string(),
+            });
+        }
+        if self.power_source == PowerSource::Unknown {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::PowerReadingUnavailable,
+                detail: "the power source reading is unavailable".to_string(),
+            });
+        }
+        if self.battery_percent.is_none() {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::BatteryReadingUnavailable,
+                detail: "the battery level reading is unavailable".to_string(),
+            });
+        }
+        if self.thermal_state.is_none() {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::ThermalReadingUnavailable,
+                detail: "the thermal state reading is unavailable".to_string(),
+            });
+        }
+        if self.external_display_connected == Some(true) {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::ExternalDisplay,
+                detail: "an external display is connected; macOS is handling the lid".to_string(),
+            });
+        }
+        if self.lid_closed_only_when_plugged_in && self.power_source == PowerSource::Battery {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::ChargerRequired,
+                detail: "lid-closed use is only allowed while plugged in".to_string(),
+            });
+        }
+        if include_safety_limits
+            && self.power_source == PowerSource::Battery
+            && self
+                .battery_percent
+                .is_some_and(|percent| percent <= self.lid_closed_battery_floor_percent)
+        {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::BatteryFloor,
+                detail: format!(
+                    "battery at {}%, your limit with the lid closed",
+                    self.lid_closed_battery_floor_percent
+                ),
+            });
+        }
+        if include_safety_limits
+            && self
+                .thermal_state
+                .is_some_and(|state| state >= self.lid_closed_heat_limit)
+        {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::Heat,
+                detail: self.heat_detail(),
+            });
+        }
+        if include_safety_limits && self.battery_temperature_active() {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::Heat,
+                detail: self.battery_temperature_detail(),
+            });
+        }
+        if let Some(error) = &self.lid_override_helper_error {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::HelperUnavailable,
+                detail: error.clone(),
+            });
+        }
+        None
+    }
+
+    fn lock_and_display_off_effects_for_closed_lid(&mut self) -> Vec<EngineEffect> {
+        if self.lid_closed != Some(true)
+            || !self.lid_override_active
+            || self.external_display_connected == Some(true)
+        {
+            return Vec::new();
+        }
+        let mut effects = Vec::new();
+        if self.turn_off_screen_and_lock && self.pending_lock_confirmation_effect_id.is_none() {
+            let effect_id = self.take_next_effect_id();
+            self.pending_lock_confirmation_effect_id = Some(effect_id);
+            effects.push(EngineEffect::LockScreenAndConfirm { effect_id });
+        }
+        effects.push(EngineEffect::DisplayOff);
+        effects
+    }
+
+    fn end_for_immediate_lid_shutdown(
+        &mut self,
+        reason: StopReason,
+        detail: String,
+        at: EngineTime,
+    ) -> Vec<EngineEffect> {
+        let stopped_sessions = std::mem::take(&mut self.sessions);
+        self.grace_ends_at = None;
+        self.record_last_stop_with_detail(reason, detail.clone(), at);
+        let mut effects: Vec<_> = stopped_sessions
+            .iter()
+            .map(|session| EngineEffect::AppendLog {
+                entry: Self::stopped_log_entry(session, reason, Some(detail.clone()), at),
+            })
+            .collect();
+        effects.extend(self.end_without_grace());
+        if !self.sleep_after_lid_override_release
+            && !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow))
+        {
+            effects.extend(self.sleep_after_override_restore_effect());
+        }
+        effects
+    }
+
+    fn must_sleep_after_end_with_lid_closed(&self) -> bool {
+        self.lid_closed == Some(true) && self.external_display_connected != Some(true)
+    }
+
+    fn lid_closed_on_battery_counting(&self) -> bool {
+        self.lid_closed == Some(true) && self.power_source == PowerSource::Battery
+    }
+
+    fn account_lid_closed_on_battery_time(&mut self, at: EngineTime) {
+        if self.awake_period_started_at.is_none() {
+            self.lid_closed_on_battery_elapsed_ms = 0;
+            self.lid_closed_on_battery_accounted_at_continuous_ms = None;
+            return;
+        }
+        if let Some(last_ms) = self.lid_closed_on_battery_accounted_at_continuous_ms
+            && self.lid_closed_on_battery_counting()
+        {
+            self.lid_closed_on_battery_elapsed_ms = self
+                .lid_closed_on_battery_elapsed_ms
+                .saturating_add(at.continuous_ms.saturating_sub(last_ms));
+        }
+        self.lid_closed_on_battery_accounted_at_continuous_ms = Some(at.continuous_ms);
+    }
+
+    fn reset_lid_closed_on_battery_time(&mut self, at: EngineTime) {
+        self.lid_closed_on_battery_elapsed_ms = 0;
+        self.lid_closed_on_battery_accounted_at_continuous_ms = Some(at.continuous_ms);
+    }
+
     fn finish_last_session_natural_end(&mut self, at: EngineTime) -> Vec<EngineEffect> {
         self.record_last_stop(StopReason::Timer, at);
-        if self.end_action == EndAction::SleepNow {
+        if self.must_sleep_after_end_with_lid_closed() || self.end_action == EndAction::SleepNow {
             return self.end_without_grace();
         }
 
@@ -1098,18 +1959,42 @@ impl PhinEngine {
         effects
     }
 
+    fn sleep_after_override_restore_effect(&mut self) -> Vec<EngineEffect> {
+        if self.pending_lid_override_release_effect_id.is_some() {
+            self.sleep_after_lid_override_release = true;
+            Vec::new()
+        } else {
+            vec![EngineEffect::SleepNow]
+        }
+    }
+
+    fn sleep_after_release_completion_effect(&mut self) -> Vec<EngineEffect> {
+        if self.sleep_after_lid_override_release
+            && self.pending_lid_override_release_effect_id.is_none()
+        {
+            self.sleep_after_lid_override_release = false;
+            return vec![EngineEffect::SleepNow];
+        }
+        Vec::new()
+    }
+
     fn end_without_grace(&mut self) -> Vec<EngineEffect> {
+        let must_sleep_with_lid_closed = self.must_sleep_after_end_with_lid_closed();
         let mut effects = self.release_awake_period();
+        if must_sleep_with_lid_closed {
+            effects.extend(self.sleep_after_override_restore_effect());
+            return effects;
+        }
         match self.end_action {
             EndAction::SleepAsUsual => {}
             EndAction::LockScreen => effects.push(EngineEffect::LockScreen),
-            EndAction::SleepNow => effects.push(EngineEffect::SleepNow),
+            EndAction::SleepNow => effects.extend(self.sleep_after_override_restore_effect()),
         }
         effects
     }
 
     fn release_awake_period(&mut self) -> Vec<EngineEffect> {
-        let mut effects = Vec::new();
+        let mut effects = self.release_lid_override();
         self.pending_display_apply_effect_id = None;
         if let Some(assertion_id) = self.active_display_assertion_id.take() {
             effects.push(EngineEffect::ReleaseDisplaySleepAssertion {
@@ -1126,6 +2011,9 @@ impl PhinEngine {
         }
         self.awake_period_started_at = None;
         self.grace_ends_at = None;
+        self.grace_needs_lid_override = false;
+        self.lid_closed_on_battery_elapsed_ms = 0;
+        self.lid_closed_on_battery_accounted_at_continuous_ms = None;
         self.battery_floor_warning_started_at = None;
         self.heat_warning_started_at = None;
         self.battery_temperature_since = None;
@@ -1254,7 +2142,21 @@ impl PhinEngine {
     }
 
     fn fact_update_effects(&mut self, at: EngineTime) -> Vec<EngineEffect> {
-        let mut effects = self.update_safety_conditions(at);
+        self.last_time = at;
+        self.account_lid_closed_on_battery_time(at);
+        if self.lid_closed == Some(true)
+            && self.power_source == PowerSource::Battery
+            && self.lid_closed_only_when_plugged_in
+            && self.lid_override_active
+        {
+            return self.end_for_immediate_lid_shutdown(
+                StopReason::PowerLost,
+                "power was lost while the lid was closed".to_string(),
+                at,
+            );
+        }
+        let mut effects = self.reevaluate_lid_override(at);
+        effects.extend(self.update_safety_conditions(at));
         effects.extend(self.tick(at));
         if self.awake_period_started_at.is_none() {
             effects.retain(|effect| !matches!(effect, EngineEffect::NotifySafetyStopComing { .. }));
@@ -1383,7 +2285,23 @@ impl PhinEngine {
         self.power_source == PowerSource::Battery
             && self
                 .battery_percent
-                .is_some_and(|percent| percent <= self.lid_open_battery_floor_percent)
+                .is_some_and(|percent| percent <= self.current_battery_floor_percent())
+    }
+
+    fn current_battery_floor_percent(&self) -> u8 {
+        if self.lid_closed == Some(true) {
+            self.lid_closed_battery_floor_percent
+        } else {
+            self.lid_open_battery_floor_percent
+        }
+    }
+
+    fn current_heat_limit(&self) -> ThermalState {
+        if self.lid_closed == Some(true) {
+            self.lid_closed_heat_limit
+        } else {
+            self.lid_open_heat_limit
+        }
     }
 
     fn battery_temperature_active(&self) -> bool {
@@ -1402,30 +2320,68 @@ impl PhinEngine {
 
     fn heat_active(&self) -> bool {
         self.thermal_state
-            .is_some_and(|state| state >= self.lid_open_heat_limit)
+            .is_some_and(|state| state >= self.current_heat_limit())
     }
 
     fn heat_detail(&self) -> String {
-        let word = match self.lid_open_heat_limit {
+        let limit = self.current_heat_limit();
+        let word = match limit {
             ThermalState::Nominal => "cool",
             ThermalState::Fair => "warm",
             ThermalState::Serious => "hot",
             ThermalState::Critical => "very hot",
         };
-        format!("{word} for 1 minute")
+        if self.lid_closed == Some(true) {
+            format!("{word} for 1 minute with the lid closed")
+        } else {
+            format!("{word} for 1 minute")
+        }
     }
 
     fn battery_floor_detail(&self) -> String {
-        format!(
-            "battery at {}%, your limit",
-            self.lid_open_battery_floor_percent
-        )
+        let percent = self.current_battery_floor_percent();
+        if self.lid_closed == Some(true) {
+            format!("battery at {percent}%, your limit with the lid closed")
+        } else {
+            format!("battery at {percent}%, your limit")
+        }
     }
 
     fn cap_end_at(&self) -> Option<EngineTime> {
         let start = self.awake_period_started_at?;
-        let seconds = self.effective_general_cap_seconds()?;
-        Some(start.after_seconds(seconds))
+        let general_end = self
+            .effective_general_cap_seconds()
+            .map(|seconds| start.after_seconds(seconds));
+        let closed_battery_end = self.projected_lid_closed_on_battery_cap_end();
+        match (general_end, closed_battery_end) {
+            (Some(general), Some(closed)) => {
+                if closed.continuous_ms < general.continuous_ms {
+                    Some(closed)
+                } else {
+                    Some(general)
+                }
+            }
+            (Some(general), None) => Some(general),
+            (None, Some(closed)) => Some(closed),
+            (None, None) => None,
+        }
+    }
+
+    fn projected_lid_closed_on_battery_cap_end(&self) -> Option<EngineTime> {
+        self.awake_period_started_at?;
+        let cap_seconds = self.lid_closed_on_battery_cap_seconds?;
+        let cap_ms = cap_seconds.saturating_mul(1_000);
+        if self.lid_closed_on_battery_elapsed_ms >= cap_ms {
+            return Some(self.last_time);
+        }
+        if !self.lid_closed_on_battery_counting() {
+            return None;
+        }
+        let remaining_ms = cap_ms.saturating_sub(self.lid_closed_on_battery_elapsed_ms);
+        Some(EngineTime {
+            continuous_ms: self.last_time.continuous_ms.saturating_add(remaining_ms),
+            unix_ms: self.last_time.unix_ms.saturating_add(remaining_ms),
+        })
     }
 
     fn effective_general_cap_seconds(&self) -> Option<u64> {
@@ -3195,5 +4151,985 @@ mod tests {
                 if entry.kind == LogEventKind::SessionStopped
                     && entry.reason == Some(StopReason::MacSleep)
         )));
+    }
+
+    fn eligible_lid_facts() -> LidEligibilityFacts {
+        LidEligibilityFacts {
+            apple_silicon_macbook: true,
+            tested_macos_major: true,
+            self_test_passed: true,
+            helper_approved: true,
+            active_desktop_session: true,
+        }
+    }
+
+    fn prepare_lid_facts(engine: &mut PhinEngine, at: EngineTime) {
+        engine.lid_state_changed(false, at);
+        engine.power_facts_changed(PowerSource::PowerAdapter, Some(90), at);
+        engine.thermal_state_changed(ThermalState::Nominal, at);
+        engine.external_display_changed(false, at);
+        engine.lid_eligibility_facts_changed(eligible_lid_facts(), at);
+    }
+
+    fn start_with_lid_override(engine: &mut PhinEngine, start: EngineTime) -> Vec<EngineEffect> {
+        prepare_lid_facts(engine, start);
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+        let effects = result.expect("the inherited request should fall back, not fail");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+        engine.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
+        effects
+    }
+
+    #[test]
+    fn an_inherited_lid_preference_falls_back_to_a_confirmed_lid_open_session() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.lid_eligibility_facts_changed(
+            LidEligibilityFacts {
+                helper_approved: false,
+                ..eligible_lid_facts()
+            },
+            start,
+        );
+
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+
+        let effects = result.expect("an inherited preference must be allowed to fall back");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. }))
+        );
+        apply_idle_assertion(&mut engine, &effects, start.after_seconds(2));
+        let snapshot = engine.snapshot();
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Active);
+        assert!(!snapshot.lid_override_active);
+        assert_eq!(snapshot.lid_guidance, LidGuidance::KeepOpen);
+        assert_eq!(
+            snapshot.lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::HelperNotApproved)
+        );
+        assert_eq!(
+            snapshot.sessions[0].requested_lid_mode,
+            LidModeRequest::Inherit
+        );
+        assert!(!snapshot.sessions[0].effective_lid_closed);
+    }
+
+    #[test]
+    fn an_explicit_lid_closed_request_is_unavailable_when_the_helper_is_not_approved() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.lid_eligibility_facts_changed(
+            LidEligibilityFacts {
+                helper_approved: false,
+                ..eligible_lid_facts()
+            },
+            start,
+        );
+
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::LidClosed,
+            start.after_seconds(1),
+        );
+
+        let blocker = result.expect_err("an explicit lid-closed request must not fall back");
+        assert_eq!(blocker.reason, LidBlockerReason::HelperNotApproved);
+        assert!(engine.snapshot().sessions.is_empty());
+    }
+
+    #[test]
+    fn an_explicit_lid_closed_request_is_unavailable_when_the_global_setting_is_off() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.set_keep_awake_with_lid_closed(false, start);
+
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::LidClosed,
+            start.after_seconds(1),
+        );
+
+        let blocker =
+            result.expect_err("the global lid-closed setting must gate explicit requests");
+        assert_eq!(blocker.reason, LidBlockerReason::LidClosedDisabled);
+        assert!(engine.snapshot().sessions.is_empty());
+    }
+
+    #[test]
+    fn a_confirmed_override_is_required_before_the_menu_says_the_lid_can_close() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        let effects = start_with_lid_override(&mut engine, start);
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. }))
+        );
+        let snapshot = engine.snapshot();
+        assert!(snapshot.lid_override_active);
+        assert_eq!(snapshot.lid_guidance, LidGuidance::YouCanCloseLid);
+        assert_eq!(snapshot.lid_blocker, None);
+        assert!(snapshot.sessions[0].effective_lid_closed);
+    }
+
+    #[test]
+    fn closing_the_lid_with_a_confirmed_override_locks_and_turns_the_display_off() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+
+        let effects = engine.lid_state_changed(true, start.after_seconds(10));
+        let lock_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::LockScreenAndConfirm { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a confirmed lock effect");
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::DisplayOff))
+        );
+
+        let confirmation = engine.lock_screen_confirmed(lock_effect_id, start.after_seconds(11));
+        assert!(!confirmation.iter().any(|effect| matches!(
+            effect,
+            EngineEffect::SleepNow | EngineEffect::ReleaseLidOverride { .. }
+        )));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+    }
+
+    #[test]
+    fn an_override_confirmed_after_the_lid_closes_still_locks_and_turns_the_display_off() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        let effects = engine
+            .start_user_session_with_lid_mode(
+                Some(3_600),
+                LidModeRequest::Inherit,
+                start.after_seconds(1),
+            )
+            .expect("the inherited request should start");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+
+        let close_effects = engine.lid_state_changed(true, start.after_seconds(3));
+        assert!(
+            !close_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::LockScreenAndConfirm { .. }))
+        );
+
+        let confirmation_effects =
+            engine.lid_override_acquired(acquire_effect_id, start.after_seconds(4));
+        assert!(
+            confirmation_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::LockScreenAndConfirm { .. })),
+            "expected a lock confirmation when the override becomes active while closed"
+        );
+        assert!(
+            confirmation_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::DisplayOff)),
+            "expected the display to turn off when the override becomes active while closed"
+        );
+    }
+
+    #[test]
+    fn a_failed_lock_confirmation_releases_the_override_before_requesting_sleep() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+        let effects = engine.lid_state_changed(true, start.after_seconds(10));
+        let lock_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::LockScreenAndConfirm { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a confirmed lock effect");
+
+        let effects =
+            engine.lock_screen_confirmation_failed(lock_effect_id, start.after_seconds(14));
+        let release_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::ReleaseLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected the override to be released");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep must wait for the release attempt"
+        );
+        let completion = engine.lid_override_released(release_effect_id, start.after_seconds(15));
+        assert!(
+            completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep should follow the completed release"
+        );
+        let snapshot = engine.snapshot();
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Idle);
+        assert_eq!(
+            snapshot.last_stop.map(|stop| stop.reason),
+            Some(StopReason::LockFailed)
+        );
+    }
+
+    #[test]
+    fn an_external_display_releases_phins_override_and_defers_to_macos() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+
+        let effects = engine.external_display_changed(true, start.after_seconds(10));
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. }))
+        );
+        let snapshot = engine.snapshot();
+        assert!(!snapshot.lid_override_active);
+        assert_eq!(
+            snapshot.lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::ExternalDisplay)
+        );
+    }
+
+    #[test]
+    fn losing_the_lid_reading_releases_the_override_immediately() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+
+        let effects = engine.lid_reading_changed(None, start.after_seconds(10));
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. }))
+        );
+        let snapshot = engine.snapshot();
+        assert!(!snapshot.lid_override_active);
+        assert_eq!(
+            snapshot.lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::LidReadingUnavailable)
+        );
+    }
+
+    #[test]
+    fn releasing_for_an_external_display_does_not_cancel_lock_confirmation() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+        let close_effects = engine.lid_state_changed(true, start.after_seconds(1));
+        let lock_effect_id = close_effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::LockScreenAndConfirm { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("closing the lid should start lock confirmation");
+
+        let release_effects = engine.external_display_changed(true, start.after_seconds(2));
+        let release_effect_id = release_effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::ReleaseLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("connecting a display should release the override");
+        let effects =
+            engine.lock_screen_confirmation_failed(lock_effect_id, start.after_seconds(5));
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep must wait for the external-display release attempt"
+        );
+        let completion = engine.lid_override_released(release_effect_id, start.after_seconds(6));
+        assert!(
+            completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow))
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::LockFailed)
+        );
+    }
+
+    #[test]
+    fn charger_only_mode_releases_and_sleeps_when_power_is_lost_while_closed() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        engine.set_lid_closed_only_when_plugged_in(true, start);
+        start_with_lid_override(&mut engine, start);
+        engine.lid_state_changed(true, start.after_seconds(10));
+
+        let effects =
+            engine.power_facts_changed(PowerSource::Battery, Some(90), start.after_seconds(11));
+        let release_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::ReleaseLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected the override to be released");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep must wait for the release attempt"
+        );
+        let completion = engine.lid_override_released(release_effect_id, start.after_seconds(12));
+        assert!(
+            completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep should follow the completed release"
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::PowerLost)
+        );
+    }
+
+    #[test]
+    fn lid_closed_battery_and_heat_limits_are_stricter_than_lid_open_limits() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        engine.set_keep_awake_with_lid_closed(false, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(25), start);
+        engine.thermal_state_changed(ThermalState::Fair, start);
+        let effects = engine.start_user_session(Some(3_600), start.after_seconds(1));
+        apply_idle_assertion(&mut engine, &effects, start.after_seconds(2));
+        assert_eq!(engine.snapshot().stopping, None);
+
+        engine.lid_state_changed(true, start.after_seconds(10));
+        let snapshot = engine.snapshot();
+        let stopping = snapshot
+            .stopping
+            .expect("expected a lid-closed safety warning");
+        assert_eq!(stopping.reason, StopReason::BatteryFloor);
+        assert_eq!(
+            stopping.detail,
+            "battery at 30%, your limit with the lid closed"
+        );
+
+        let mut heat_engine = PhinEngine::new();
+        heat_engine.set_keep_awake_with_lid_closed(false, start);
+        heat_engine.power_facts_changed(PowerSource::PowerAdapter, Some(90), start);
+        let effects = heat_engine.start_user_session(Some(3_600), start.after_seconds(1));
+        apply_idle_assertion(&mut heat_engine, &effects, start.after_seconds(2));
+        heat_engine.thermal_state_changed(ThermalState::Fair, start.after_seconds(3));
+        assert_eq!(heat_engine.snapshot().stopping, None);
+        heat_engine.lid_state_changed(true, start.after_seconds(10));
+        let stopping = heat_engine
+            .snapshot()
+            .stopping
+            .expect("expected the lid-closed warm heat limit to warn");
+        assert_eq!(stopping.reason, StopReason::Heat);
+    }
+
+    #[test]
+    fn lid_closed_safety_limits_warn_without_releasing_the_override_and_can_recover() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start.after_seconds(1));
+        engine.lid_state_changed(true, start.after_seconds(2));
+
+        let warning_effects =
+            engine.power_facts_changed(PowerSource::Battery, Some(30), start.after_seconds(10));
+
+        assert!(
+            !warning_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. })),
+            "a lid-closed safety warning must not immediately release the override: {warning_effects:?}"
+        );
+        assert_eq!(
+            engine.snapshot().stopping.map(|stopping| stopping.reason),
+            Some(StopReason::BatteryFloor)
+        );
+        assert!(engine.snapshot().lid_override_active);
+
+        let recovery_effects = engine.power_facts_changed(
+            PowerSource::PowerAdapter,
+            Some(30),
+            start.after_seconds(20),
+        );
+        assert_eq!(engine.snapshot().stopping, None);
+        assert!(engine.snapshot().lid_override_active);
+        assert!(
+            !recovery_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. })),
+            "recovery must keep the override active: {recovery_effects:?}"
+        );
+
+        engine.power_facts_changed(PowerSource::Battery, Some(30), start.after_seconds(30));
+        let stop_effects = engine.tick(start.after_seconds(91));
+        assert!(
+            stop_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. })),
+            "the finished safety stop should release the override: {stop_effects:?}"
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::BatteryFloor)
+        );
+    }
+
+    #[test]
+    fn lid_closed_on_battery_time_pauses_when_open_or_plugged_in() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        engine.set_keep_awake_with_lid_closed(false, start);
+        engine.set_lid_closed_on_battery_cap(Some(120), start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start);
+        let effects = engine.start_user_session(None, start);
+        apply_idle_assertion(&mut engine, &effects, start.after_seconds(1));
+
+        engine.lid_state_changed(true, start.after_seconds(1));
+        engine.tick(start.after_seconds(31));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.lid_state_changed(false, start.after_seconds(31));
+        engine.tick(start.after_seconds(41));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.lid_state_changed(true, start.after_seconds(41));
+        engine.tick(start.after_seconds(70));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.tick(start.after_seconds(71));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Warning);
+        engine.lid_state_changed(false, start.after_seconds(72));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Active);
+        engine.lid_state_changed(true, start.after_seconds(82));
+        let effects = engine.tick(start.after_seconds(141));
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseIdleSleepAssertion { .. }))
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::MaxTime)
+        );
+    }
+
+    #[test]
+    fn same_boot_recovery_reacquires_the_lid_override_for_a_saved_session() {
+        let mut original = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut original, start);
+        let saved = original.persistent_state();
+
+        let mut restored = PhinEngine::new();
+        prepare_lid_facts(&mut restored, start.after_seconds(9));
+        let effects = restored.restore_persistent_state(saved, start.after_seconds(10), true, &[]);
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. })),
+            "expected same-boot recovery to reacquire the lid override"
+        );
+        assert_eq!(
+            restored.snapshot().sessions[0].requested_lid_mode,
+            LidModeRequest::Inherit
+        );
+    }
+
+    #[test]
+    fn same_boot_recovery_restores_grace_with_its_lid_override() {
+        let mut original = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut original, start);
+        let effects = original
+            .start_user_session_with_lid_mode(
+                Some(10),
+                LidModeRequest::Inherit,
+                start.after_seconds(1),
+            )
+            .expect("the inherited request should start");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        original.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+        original.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
+        original.tick(start.after_seconds(11));
+        assert_eq!(original.snapshot().lifecycle, SessionLifecycleState::Grace);
+        let saved = original.persistent_state();
+
+        let mut restored = PhinEngine::new();
+        prepare_lid_facts(&mut restored, start.after_seconds(11));
+        let effects = restored.restore_persistent_state(saved, start.after_seconds(12), true, &[]);
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. })),
+            "expected grace recovery to reacquire the retained lid override"
+        );
+        assert_eq!(restored.snapshot().lifecycle, SessionLifecycleState::Grace);
+    }
+
+    #[test]
+    fn same_boot_recovery_preserves_lid_closed_on_battery_accounting() {
+        let mut original = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        original.set_keep_awake_with_lid_closed(false, start);
+        original.set_lid_closed_on_battery_cap(Some(120), start);
+        original.power_facts_changed(PowerSource::Battery, Some(90), start);
+        let effects = original.start_user_session(None, start);
+        apply_idle_assertion(&mut original, &effects, start.after_seconds(1));
+        original.lid_state_changed(true, start.after_seconds(1));
+        original.tick(start.after_seconds(31));
+        assert_eq!(original.snapshot().lid_closed_on_battery_elapsed_ms, 30_000);
+        let saved = original.persistent_state();
+
+        let mut restored = PhinEngine::new();
+        restored.set_keep_awake_with_lid_closed(false, start.after_seconds(31));
+        restored.set_lid_closed_on_battery_cap(Some(120), start.after_seconds(31));
+        restored.power_facts_changed(PowerSource::Battery, Some(90), start.after_seconds(31));
+        restored.lid_state_changed(true, start.after_seconds(31));
+        let restore_effects =
+            restored.restore_persistent_state(saved, start.after_seconds(32), true, &[]);
+        apply_idle_assertion(&mut restored, &restore_effects, start.after_seconds(33));
+        assert_eq!(restored.snapshot().lid_closed_on_battery_elapsed_ms, 31_000);
+
+        restored.tick(start.after_seconds(120));
+        assert_eq!(
+            restored.snapshot().lid_closed_on_battery_elapsed_ms,
+            119_000
+        );
+        assert_eq!(
+            restored.snapshot().lifecycle,
+            SessionLifecycleState::Warning
+        );
+        let effects = restored.tick(start.after_seconds(121));
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseIdleSleepAssertion { .. })),
+            "expected the preserved lid-closed budget to end the session"
+        );
+    }
+
+    #[test]
+    fn opening_the_lid_after_the_closed_battery_budget_is_spent_still_stops() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        engine.set_keep_awake_with_lid_closed(false, start);
+        engine.set_lid_closed_on_battery_cap(Some(120), start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start);
+        let effects = engine.start_user_session(None, start);
+        apply_idle_assertion(&mut engine, &effects, start.after_seconds(1));
+        engine.lid_state_changed(true, start.after_seconds(1));
+        engine.tick(start.after_seconds(120));
+        assert_eq!(engine.snapshot().lifecycle, SessionLifecycleState::Warning);
+
+        let effects = engine.lid_state_changed(
+            false,
+            EngineTime {
+                continuous_ms: start.continuous_ms + 122_100,
+                unix_ms: start.unix_ms + 122_100,
+            },
+        );
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseIdleSleepAssertion { .. })),
+            "opening after the budget was spent must not erase the due cap stop"
+        );
+        assert_eq!(
+            engine.snapshot().last_stop.map(|stop| stop.reason),
+            Some(StopReason::MaxTime)
+        );
+    }
+
+    #[test]
+    fn low_power_mode_is_set_while_closed_on_battery_and_restored_when_the_condition_ends() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start);
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+        let effects = result.expect("the inherited request should start lid-open");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+        engine.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
+
+        let close_effects = engine.lid_state_changed(true, start.after_seconds(10));
+        let low_power_effect_id = close_effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::SetBatteryLowPowerMode {
+                    effect_id,
+                    enabled: true,
+                } = effect
+                {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected Low Power Mode to be enabled");
+        engine.battery_low_power_mode_applied(low_power_effect_id, true, start.after_seconds(11));
+
+        let plugged_effects = engine.power_facts_changed(
+            PowerSource::PowerAdapter,
+            Some(90),
+            start.after_seconds(12),
+        );
+        assert!(
+            plugged_effects.iter().any(|effect| matches!(
+                effect,
+                EngineEffect::SetBatteryLowPowerMode { enabled: false, .. }
+            )),
+            "expected Low Power Mode to be restored after plugging in: {plugged_effects:?}"
+        );
+    }
+
+    #[test]
+    fn a_user_low_power_mode_change_cancels_phins_restore_ownership() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start);
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+        let effects = result.expect("the inherited request should start lid-open");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+        engine.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
+        let close_effects = engine.lid_state_changed(true, start.after_seconds(10));
+        let low_power_effect_id = close_effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::SetBatteryLowPowerMode {
+                    effect_id,
+                    enabled: true,
+                } = effect
+                {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected Low Power Mode to be enabled");
+        engine.battery_low_power_mode_applied(low_power_effect_id, true, start.after_seconds(11));
+        engine.low_power_mode_changed(true, start.after_seconds(11));
+
+        let user_change_effects = engine.low_power_mode_changed(false, start.after_seconds(12));
+        assert!(
+            !user_change_effects.iter().any(|effect| matches!(
+                effect,
+                EngineEffect::SetBatteryLowPowerMode { enabled: true, .. }
+            )),
+            "Phin must not re-enable Low Power Mode after the user changes it: {user_change_effects:?}"
+        );
+        let plugged_effects = engine.power_facts_changed(
+            PowerSource::PowerAdapter,
+            Some(90),
+            start.after_seconds(13),
+        );
+
+        assert!(
+            !plugged_effects.iter().any(|effect| matches!(
+                effect,
+                EngineEffect::SetBatteryLowPowerMode { enabled: false, .. }
+            )),
+            "Phin must not turn Low Power Mode off after the user changed it: {plugged_effects:?}"
+        );
+    }
+
+    #[test]
+    fn a_low_power_write_finishing_during_override_release_does_not_reopen_restore_work() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+        engine.power_facts_changed(PowerSource::Battery, Some(90), start.after_seconds(1));
+        let close_effects = engine.lid_state_changed(true, start.after_seconds(1));
+        let low_power_effect_id = close_effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::SetBatteryLowPowerMode {
+                    effect_id,
+                    enabled: true,
+                } = effect
+                {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected Low Power Mode to be enabled");
+
+        let end_effects = engine.stop_all_sessions(start.after_seconds(2));
+        assert!(
+            end_effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. })),
+            "expected the override release to be in flight"
+        );
+
+        let completion = engine.battery_low_power_mode_applied(
+            low_power_effect_id,
+            true,
+            start.after_seconds(3),
+        );
+        assert!(
+            !completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SetBatteryLowPowerMode { .. })),
+            "a stale Low Power Mode completion must not queue another write after release: {completion:?}"
+        );
+    }
+
+    #[test]
+    fn sleep_while_closed_waits_for_the_override_release_attempt_to_finish() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+        engine.lid_state_changed(true, start.after_seconds(1));
+
+        let effects = engine.stop_all_sessions(start.after_seconds(2));
+        let release_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::ReleaseLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("stopping while closed should release the override");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep must not race the asynchronous override release"
+        );
+
+        let completion = engine.lid_override_released(release_effect_id, start.after_seconds(3));
+        assert!(
+            completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep should be requested after the release completes"
+        );
+    }
+
+    #[test]
+    fn the_last_session_ending_while_closed_restores_before_sleep_whatever_the_end_action() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        engine.set_end_action(EndAction::LockScreen);
+        prepare_lid_facts(&mut engine, start);
+        let result = engine.start_user_session_with_lid_mode(
+            Some(5),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+        let effects = result.expect("the inherited request should start lid-open");
+        let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+            panic!("expected an idle assertion creation effect");
+        };
+        engine.idle_assertion_applied(effect_id, 42, start.after_seconds(2));
+        let acquire_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::AcquireLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected a lid override acquire effect");
+        engine.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
+        engine.lid_state_changed(true, start.after_seconds(4));
+
+        let effects = engine.tick(start.after_seconds(7));
+        let release_effect_id = effects
+            .iter()
+            .find_map(|effect| {
+                if let EngineEffect::ReleaseLidOverride { effect_id } = effect {
+                    Some(*effect_id)
+                } else {
+                    None
+                }
+            })
+            .expect("expected the override release");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep must wait for the release attempt"
+        );
+        let completion = engine.lid_override_released(release_effect_id, start.after_seconds(8));
+        assert!(
+            completion
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::SleepNow)),
+            "sleep should follow the completed release"
+        );
+        assert_eq!(engine.snapshot().grace_ends_at_continuous_ms, None);
+    }
+
+    #[test]
+    fn losing_a_required_reading_releases_the_override_but_keeps_an_inherited_lid_open_session() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        start_with_lid_override(&mut engine, start);
+
+        let effects =
+            engine.power_facts_changed(PowerSource::Unknown, None, start.after_seconds(10));
+
+        assert!(
+            effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::ReleaseLidOverride { .. }))
+        );
+        let snapshot = engine.snapshot();
+        assert!(!snapshot.lid_override_active);
+        assert_eq!(snapshot.lifecycle, SessionLifecycleState::Active);
+        assert_eq!(
+            snapshot.lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::PowerReadingUnavailable)
+        );
+    }
+
+    #[test]
+    fn the_lid_closed_preference_off_does_not_acquire_an_override() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.set_keep_awake_with_lid_closed(false, start);
+
+        let result = engine.start_user_session_with_lid_mode(
+            Some(3_600),
+            LidModeRequest::Inherit,
+            start.after_seconds(1),
+        );
+
+        let effects = result.expect("the lid-open session should start");
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. }))
+        );
+        assert_eq!(
+            engine.snapshot().lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::LidClosedDisabled)
+        );
     }
 }
