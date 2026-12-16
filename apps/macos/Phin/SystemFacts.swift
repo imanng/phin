@@ -74,8 +74,29 @@ enum SystemFacts {
         #endif
     }
 
+    static func macOSMajorVersion() -> Int {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    }
+
+    static func macOSVersionString() -> String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+    }
+
+    static func macOSBuildVersion() -> String {
+        sysctlString("kern.osversion") ?? "unknown"
+    }
+
+    static func macModelIdentifier() -> String {
+        sysctlString("hw.model") ?? "unknown"
+    }
+
+    static func chipName() -> String {
+        sysctlString("machdep.cpu.brand_string") ?? "unknown"
+    }
+
     static func isTestedMacOSMajorVersion() -> Bool {
-        ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27
+        LidReadinessPolicy.testedMacOSMajorVersions.contains(macOSMajorVersion())
     }
 
     static func ownsActiveDesktopSession() -> Bool {
@@ -150,6 +171,19 @@ enum SystemFacts {
         #endif
 
         return readBatteryTemperatureHundredthsCelsius()
+    }
+
+    private static func sysctlString(_ name: String) -> String? {
+        var size = 0
+        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else {
+            return nil
+        }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname(name, &bytes, &size, nil, 0) == 0 else {
+            return nil
+        }
+        let end = bytes.firstIndex(of: 0) ?? bytes.count
+        return String(decoding: bytes[..<end].map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
     private static func internalBatteryPercent(snapshot: CFTypeRef) -> UInt8? {

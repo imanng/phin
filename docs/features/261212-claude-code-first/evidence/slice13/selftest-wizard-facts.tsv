@@ -1,0 +1,19 @@
+2026-12-16T05:40:21Z	monitor_pid	82321
+2026-12-16T06:53:15Z	preflight.status_socket	answering
+2026-12-16T06:53:15Z	preflight.external_display	not connected
+2026-12-16T06:53:15Z	preflight.no_active_session	true
+2026-12-16T06:53:24Z	preflight.saved_work_confirmed	yes
+2026-12-16T07:00:45Z	readiness.passed_snapshot_captured	yes
+2026-12-16T07:01:03Z	notification.prompt_shown	yes
+2026-12-16T07:01:04Z	notification.user_choice	allow
+2026-12-16T07:01:07Z	setup.self_test_ready_visible	yes
+2026-12-16T07:01:12Z	early_failure.attempt_started	user confirmed
+2026-12-16T07:01:43Z	early_failure.failure_copy_seen	yes
+2026-12-16T07:02:00Z	early_failure.failure_detail_reported	it show, lid mode works
+2026-12-16T07:02:09Z	early_failure.share_prefilled_seen	yes
+2026-12-16T07:02:11Z	early_failure.share_not_submitted	yes
+2026-12-16T07:02:58Z	pass.attempt_started	user confirmed
+2026-12-16T07:03:05Z	pass.exact_pass_copy_seen	yes
+2026-12-16T07:03:10Z	pass.share_prefilled_seen	yes
+2026-12-16T07:03:11Z	pass.share_not_submitted	yes
+2026-12-16T07:03:20Z	evidence.collection_finished	yes

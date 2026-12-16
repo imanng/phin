@@ -1,0 +1,26 @@
+2026-12-16 14:03:15 +0700 
+Assertion status system-wide:
+   BackgroundTask                 0
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    0
+   SoftwareUpdateTask             0
+   PreventSystemSleep             0
+   PreventSystemSleepSecurityIndicator 0
+   ExternalMedia                  0
+   InternalPreventDisplaySleep    1
+   PreventUserIdleSystemSleep     1
+   NetworkClientActive            0
+Listed by owning process:
+   pid 586(coreaudiod): [0x000126a20001944e] 02:22:34 PreventUserIdleSystemSleep named: "com.apple.audio.iOSSimulatorAudioDevice-52937-0.context.preventuseridlesleep"  
+	Created for PID: 52937. 
+	Resources: audio-out BuiltInSpeakerDevice 
+   pid 586(coreaudiod): [0x000126a200019b39] 02:22:34 PreventUserIdleSystemSleep named: "com.apple.audio.iOSSimulatorAudioDevice-60798-0.context.preventuseridlesleep"  
+	Created for PID: 60798. 
+	Resources: audio-out BuiltInSpeakerDevice 
+   pid 415(WindowServer): [0x00014776000986b0] 00:00:00 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:100000b0b service:AppleHIDKeyboardEventDriverV2 product:Apple Internal Keyboard / Trackpad eventType:3"  
+	Timeout will fire in 120 secs Action=TimeoutActionRelease
+   pid 358(powerd): [0x00014776000186b2] 00:02:30 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"  
+   pid 358(powerd): [0x000147ed00108379] 00:00:19 InternalPreventDisplaySleep named: "com.apple.powermanagement.delayDisplayOff"  
+	Timeout will fire in 101 secs Action=TimeoutActionTurnOff
+No kernel assertions.

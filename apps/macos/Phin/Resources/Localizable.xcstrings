@@ -1370,13 +1370,13 @@
       }
     },
     "menu.lid_blocker.unsupported_macos": {
-      "comment": "",
+      "comment": "Lid-closed mode is unavailable on an untested macOS version",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lid-closed mode isn't available on this macOS version yet."
+            "value": "Lid-closed mode isn't available on macOS %@ yet."
           }
         }
       }
@@ -1605,6 +1605,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turns Low Power Mode on while the lid is closed on battery, then turns it back off unless you changed it."
+          }
+        }
+      }
+    },
+    "menu.lid_blocker.post_update_check": {
+      "comment": "Lid-closed mode is waiting for the post-update check",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin is checking lid-closed mode after this macOS update."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.self_test_body": {
+      "comment": "Lid-closed self-test explanation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the lid, wait about 30 seconds, then open it. Phin locks the screen during the test even if “Turn off the screen and lock” is off."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.start_self_test": {
+      "comment": "Starts the lid-closed self-test",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start self-test"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.preparing": {
+      "comment": "The self-test is applying the override",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing the self-test…"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.close_now": {
+      "comment": "The self-test is waiting for the lid to close",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the lid now."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.keep_closed": {
+      "comment": "The self-test is waiting for reopen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the lid closed for about 30 seconds, then open it."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.restoring": {
+      "comment": "The self-test is restoring settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring the original settings…"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.cancel_test": {
+      "comment": "Cancels the lid-closed self-test",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel test"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.passed": {
+      "comment": "Lid-closed self-test passed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid-closed mode works on this Mac."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.failed_title": {
+      "comment": "Lid-closed self-test failed title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the lid open"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.lid_open_available": {
+      "comment": "Lid-open use remains available after self-test failure",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lid-open use still works."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.share_result": {
+      "comment": "Shares the lid-closed self-test result",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share result"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.try_again": {
+      "comment": "Retries the lid-closed self-test",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.done": {
+      "comment": "Dismisses lid-closed setup",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.external_display": {
+      "comment": "An external display prevents a valid self-test",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect external displays before starting the self-test."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.stop_session_first": {
+      "comment": "An active lid-closed session prevents the self-test",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the current lid-closed session before starting the self-test."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.silent_checking": {
+      "comment": "A silent post-update check is running",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking lid-closed mode after this macOS update…"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.silent_failed": {
+      "comment": "A silent post-update check failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin couldn’t verify lid-closed mode after this macOS update."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.retry_check": {
+      "comment": "Retries the silent post-update check",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry check"
+          }
+        }
+      }
+    },
+    "setup.lid_closed.ready_body": {
+      "comment": "Lid-closed mode is ready",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can close the lid."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.self_test_ready": {
+      "comment": "The lid-closed self-test is ready to start",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the lid-closed self-test."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.complete_body": {
+      "comment": "Lid-closed setup is complete",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac checked lid-closed mode for this macOS version."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.failure_body": {
+      "comment": "Lid-closed self-test failed explanation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin couldn’t confirm lid-closed mode on this Mac."
+          }
+        }
+      }
+    },
+    "setup.lid_closed.update_body": {
+      "comment": "Post-update lid-closed check explanation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phin verifies lid-closed mode after macOS updates."
           }
         }
       }

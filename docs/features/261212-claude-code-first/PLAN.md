@@ -262,14 +262,14 @@ This is throwaway proof code, kept apart from the production targets.
 
 **Needs a person:** close and reopen the lid during the self-test.
 
-- [ ] The self-test asks the user to close the lid for about 30 seconds and then reopen it. It passes only if the Mac never slept, the screen was locked at reopen, and readback shows the settings restored. It checks the lock whatever the lock setting is.
-- [ ] A pass shows "Lid-closed mode works on this Mac."
-- [ ] A fail shows what failed and keeps lid-open use. It offers "Share result", which opens a prefilled GitHub issue with the Mac model, chip, macOS build, and result. Nothing is sent unless the user submits the issue.
-- [ ] Results are kept per macOS major version. On an untested version, the menu shows "Lid-closed mode isn't available on macOS {version} yet."
-- [ ] After a minor update, a silent check runs before the next lid-closed session: apply, read back, restore, read back.
-- [ ] After a major update, lid-closed mode stays off until a release marks that version tested.
-- [ ] Tests fake the macOS version to cover both update cases.
-- [ ] Notification permission is requested here or at hook installation, whichever comes first, and never at first launch.
+- [x] The self-test asks the user to close the lid for about 30 seconds and then reopen it. It passes only if the Mac never slept, the screen was locked at reopen, and readback shows the settings restored. It checks the lock whatever the lock setting is.
+- [x] A pass shows "Lid-closed mode works on this Mac."
+- [x] A fail shows what failed and keeps lid-open use. It offers "Share result", which opens a prefilled GitHub issue with the Mac model, chip, macOS build, and result. Nothing is sent unless the user submits the issue.
+- [x] Results are kept per macOS major version. On an untested version, the menu shows "Lid-closed mode isn't available on macOS {version} yet."
+- [x] After a minor update, a silent check runs before the next lid-closed session: apply, read back, restore, read back.
+- [x] After a major update, lid-closed mode stays off until a release marks that version tested.
+- [x] Tests fake the macOS version to cover both update cases.
+- [x] Notification permission is requested here or at hook installation, whichever comes first, and never at first launch.
 
 ### 14 · Lid-closed failure handling and hardware repeat
 

@@ -1,0 +1,205 @@
+# Slice 13 evidence: self-test, tested versions, update checks, and notification permission
+
+Recorded: 2026-12-16T07:30Z
+Hardware/self-test run: 2026-12-16T06:57:29Z through 07:00:45Z
+Silent post-update verification: 2026-12-16T07:22:20Z
+
+Hardware/OS:
+
+  Model Name: MacBook Pro
+  Model Identifier: Mac14,9
+  Chip: Apple M2 Pro
+  ProductName: macOS
+  ProductVersion: 27.2.1
+  BuildVersion: 26B131
+
+The run used the production SwiftUI application and the approved production power helper. The application bundle was development-signed before the run. No debug self-test override was used for the slice-13 pass; the stored readiness result below was written by the real self-test flow.
+
+## Required verification commands
+
+The final verification log is `evidence/slice13/final-verification.log`. After the final code changes it records:
+
+  - `cargo fmt --all -- --check` — pass (`FMT_OK`)
+  - `cargo clippy --locked --workspace --all-targets -- -D warnings` — pass (`CLIPPY_OK`)
+  - `cargo test --locked --workspace` — pass (`TEST_OK`), 134 Rust tests total
+  - `cargo build --locked --workspace` — pass (`CARGO_BUILD_OK`)
+  - `scripts/generate-xcode-project.sh` — pass (`XCODEGEN_OK`)
+  - `scripts/test-lid-readiness.sh` — pass (`LID_READINESS_TEST_OK`)
+  - `scripts/build-macos.sh` — pass, `** BUILD SUCCEEDED **` (`MACOS_BUILD_OK`)
+
+`scripts/test-lid-readiness.sh` compiles the production `LidReadiness.swift` policy/state machine with `swiftc -swift-version 6` and runs the public-seam checks in `scripts/lid-readiness-tests.swift`. CI runs the same script before the Xcode build.
+
+## Committed artifacts
+
+Raw and rendered evidence is under `evidence/slice13/`:
+
+  - `final-verification.log`
+  - `selftest-pass-analysis.json`
+  - `selftest-pass-monitor.jsonl`
+  - `selftest-pmset-log-excerpt.txt`
+  - `selftest-readiness-pass.json`
+  - `selftest-status-after.json`
+  - `selftest-pmset-final.txt`
+  - `selftest-pmset-assertions-final.txt`
+  - `selftest-wizard-facts.tsv`
+  - `notification-status.txt`
+  - `silent-check-fast-analysis.json`
+  - `silent-check-fast-pmset.jsonl`
+  - `silent-check-readiness-seeded-old-build.json`
+  - `silent-check-readiness-after.json`
+  - `silent-check-status-after.json`
+  - `silent-check-pmset-after.txt`
+  - `ui-ready.png`
+  - `ui-waiting-close.png`
+  - `ui-waiting-reopen.png`
+  - `ui-failed.png`
+  - `ui-passed.png`
+  - `ui-update-failed.png`
+
+## Implemented behavior
+
+The self-test flow now:
+
+  - asks the user to close the lid, wait about 30 seconds, and reopen it;
+  - applies the real helper override before asking for the close;
+  - always attempts Phin's screen lock when the lid closes, independent of the user's normal "Turn off the screen and lock" setting;
+  - passes only when the machine did not sleep, the closed duration was in the accepted "about 30 seconds" range, the screen was locked at reopen, and helper release/restoration readback succeeded;
+  - releases the override before recording pass/fail;
+  - keeps lid-open use available after failure;
+  - records one result per macOS major version in `phin.lidReadiness.v1`;
+  - offers "Share result" on both pass and failure, opening a prefilled GitHub issue without submitting anything;
+  - treats an unlisted macOS major as untested and shows "Lid-closed mode isn't available on macOS {version} yet.";
+  - treats a passed major with a different build as needing the silent post-update check;
+  - exposes an incomplete post-update check to the engine as the `post_update_check` blocker, so a new lid-closed override cannot be acquired before that check completes.
+
+The Rust/FFI/IPC seam adds `post_update_check_complete` and `LidBlockerReason::PostUpdateCheck`; the status golden test verifies the exact IPC reason string `post_update_check`.
+
+## Hardware self-test pass
+
+`selftest-pass-analysis.json` summarizes the independent once-per-second monitor. The relevant facts are:
+
+  - override started: 2026-12-16T06:57:29Z
+  - physical lid closed: 2026-12-16T06:57:32Z through 07:00:44Z
+  - observed lid-closed duration: 192 seconds
+  - lid-closed samples: 171
+  - locked samples while closed: 171
+  - unlocked samples while closed: 0
+  - override active for every closed sample: yes
+  - external display while closed: false for every sample
+  - power source while closed: battery for every sample
+  - thermal state while closed: nominal
+  - active Phin sessions while closed: 0 (this was the self-test, not a user session)
+  - monitor sample count: 4425
+  - maximum monitor gap across the full monitor run: 2.0 seconds
+  - monitor gaps over 2.5 seconds: 0
+
+The reopen sample is especially strong evidence:
+
+  2026-12-16T07:00:45Z lid=open screen_locked=true  disablesleep=0
+  2026-12-16T07:00:46Z lid=open screen_locked=false disablesleep=0
+
+Thus the screen was still locked at reopen, the override had already released/restored by the first open sample, and the user unlocked afterward. The pass record timestamp is 1797404445.310323, exactly 2026-12-16T07:00:45.310Z.
+
+The independent power-log excerpt has display off at 13:57:37 local time and display on at 14:00:44 local time, with no `Entering Sleep` transition between them. Combined with the continuous monitor (no gaps), this verifies that the Mac did not sleep while closed.
+
+`selftest-readiness-pass.json` contains the stored result:
+
+  passed: true
+  macOSMajor: 27
+  macOSVersion: 27.2.1
+  macOSBuild: 26B131
+  verifiedBuild: 26B131
+  modelIdentifier: Mac14,9
+  chipName: Apple M2 Pro
+
+Final power state was clean: `SleepDisabled 0`, battery Low Power Mode 0, and no Phin assertions or active sessions in the final snapshots.
+
+## Pass/fail copy and Share result
+
+The rendered production SwiftUI states are committed as images:
+
+  - `ui-ready.png` — instructions and enabled "Start self-test";
+  - `ui-waiting-close.png` — "Close the lid now.";
+  - `ui-waiting-reopen.png` — "Keep the lid closed for about 30 seconds, then open it.";
+  - `ui-failed.png` — "Keep the lid open", the failure detail, "Lid-open use still works.", "Share result", and "Try again";
+  - `ui-passed.png` — "Lid-closed mode works on this Mac.", "You can close the lid.", "Done", and "Share result";
+  - `ui-update-failed.png` — post-update failure detail and "Retry check".
+
+The pure harness verifies that the issue URL is the repository's new-issue page, not a submission endpoint, and that its title/body include the result, Mac model, chip, and macOS build. It verifies both passed and failed report contents.
+
+During the hardware session the user confirmed that the pass result's Share button opened the prefilled GitHub issue and that they did not submit it. That confirmation is corroborating evidence; the committed URL tests are the deterministic evidence for the report contents.
+
+## Silent post-update check
+
+A minor update was simulated at the correct readiness seam by taking the real passing record and changing only `verifiedBuild` to `TESTOLD` (`silent-check-readiness-seeded-old-build.json`). The app was relaunched with no session holding the override. It then ran the silent check automatically before any new lid-closed session could acquire one.
+
+The first normal once-per-second monitor missed the apply/restore cycle because it completed in less than one second, so the final verification used a high-frequency `pmset -g` monitor. `silent-check-fast-analysis.json` records:
+
+  - 670 samples over about 9 seconds;
+  - measured sample rate: 74.3 Hz;
+  - one `SleepDisabled=1` run from 2026-12-16T07:22:20.433Z through 07:22:20.585Z;
+  - 14 consecutive on samples;
+  - observed override duration: 150.538 milliseconds;
+  - final `SleepDisabled=0`.
+
+The readiness record changed back from `verifiedBuild: "TESTOLD"` to `verifiedBuild: "26B131"` only after the helper-backed acquire/readback and restore/readback sequence succeeded. `silent-check-readiness-after.json` is the after snapshot. `silent-check-pmset-after.txt` independently shows `SleepDisabled 0`; `silent-check-status-after.json` shows no active session and no engine lid override.
+
+This verifies the required order at the production seam: apply, read back, restore, read back. The helper operations themselves are the same signed operations validated in slice 11; the silent check merely runs acquire followed by release and records the build only when both report success.
+
+## Tested-version and major-update gating
+
+`LidReadinessPolicy` is tested at its pure Swift public seam:
+
+  - no passing record for a tested major -> `selfTestNeeded`;
+  - passing record on the same build -> `ready`;
+  - passing record with a newer build for the same major -> `silentCheckNeeded(build:)`;
+  - successful silent check -> `ready` for that build;
+  - an unlisted major -> `untestedMajor`, even if another major has a passing record;
+  - a newly listed major still needs a fresh self-test for that major;
+  - a failed self-test does not mark the major ready.
+
+The engine independently blocks override acquisition whenever the host reports `post_update_check_complete=false`; the IPC golden test exposes that as `post_update_check` rather than allowing a lid-closed session to start.
+
+## Notification permission
+
+Notification permission is requested only from `showLidClosedSetup()`, not at first launch. During the hardware session the user reported that macOS showed the prompt and that they chose Allow (`selftest-wizard-facts.tsv`).
+
+Because the unified log's authorization callback line was ambiguous, a separately signed probe using the same bundle identifier queried UserNotifications after the run. `notification-status.txt` records:
+
+  authorizationStatus=2
+  alertSetting=2
+  notificationCenterSetting=2
+
+On macOS these are the authorized/enabled values.
+
+## Wizard-sequence caveat and failure-path evidence boundary
+
+The scripted wizard intended to run an early-reopen failure first and a passing test second. The monitor shows that the user had already completed a valid passing self-test before the wizard reached those scripted prompts:
+
+  - valid pass override window: 06:57:29-07:00:45;
+  - wizard "early failure started" confirmation: 07:01:12;
+  - wizard "passing attempt started" confirmation: 07:02:58.
+
+After the valid pass, the readiness policy correctly no longer offered a fresh self-test as the primary state. The later short override segments at about 07:02:34 and 07:02:52 were ordinary user-started sessions, not self-tests; the physical `lid` field remained `open` in them. Therefore the wizard answers under `early_failure.*` are not treated as valid evidence of a hardware failure run. In particular, the user's answer "it show, lid mode works" was the pass copy, not failure detail.
+
+This does not weaken the positive hardware pass evidence above, which is direct monitor/power-log evidence. It does mean the failure path was not re-drilled on hardware in this slice. Failure behavior is instead verified by:
+
+  - pure state-machine tests for early reopen, system sleep notification, continuous/absolute clock divergence, lock-attempt failure, unlocked reopen, acquisition failure, override loss, restoration failure, cancellation, duplicate start, and pass/fail persistence;
+  - the rendered production failure UI (`ui-failed.png`);
+  - deterministic Share-result URL tests for failure records.
+
+The hardware failure drill can be repeated naturally in slice 14's production hardware repeat if desired; doing it in slice 13 would have required deleting the valid pass record and asking the user to perform two more physical lid cycles.
+
+One additional test-environment caveat: the user's normal "Turn off the screen and lock" setting was enabled during the hardware pass. The production self-test nevertheless issues its lock effect unconditionally, and the pure machine tests require lock availability independent of that setting; the hardware run did not specifically repeat the pass with the user's setting disabled.
+
+## Final machine state
+
+After the final silent-check verification:
+
+  - `SleepDisabled` was 0;
+  - battery Low Power Mode was 0;
+  - no lid override was active;
+  - no Phin keep-awake session was active;
+  - readiness was back to `verifiedBuild: "26B131"`.
+
+The app remains running normally. `agents_paused` in the final status reflects a separate user stop action after the self-test evidence window; it is not part of the self-test or silent-check result.

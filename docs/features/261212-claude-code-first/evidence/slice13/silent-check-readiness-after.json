@@ -1,0 +1,14 @@
+{
+  "selfTestRecordsByMajor": {
+    "27": {
+      "chipName": "Apple M2 Pro",
+      "macOSBuild": "26B131",
+      "macOSMajor": 27,
+      "macOSVersion": "27.2.1",
+      "modelIdentifier": "Mac14,9",
+      "passed": true,
+      "testedAtUnixSeconds": 1797404445.310323,
+      "verifiedBuild": "26B131"
+    }
+  }
+}

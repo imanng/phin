@@ -1,0 +1,15 @@
+{
+  "final_disablesleep": "0",
+  "first_sample": "2026-12-16T07:22:18.998Z",
+  "last_sample": "2026-12-16T07:22:27.997Z",
+  "override_runs": [
+    {
+      "first_on": "2026-12-16T07:22:20.433Z",
+      "last_on": "2026-12-16T07:22:20.585Z",
+      "observed_on_milliseconds": 150.538,
+      "on_samples": 14
+    }
+  ],
+  "sample_count": 670,
+  "sample_rate_hz": 74.3
+}

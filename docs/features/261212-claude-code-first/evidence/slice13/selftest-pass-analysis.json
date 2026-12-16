@@ -1,0 +1,81 @@
+{
+  "evidence_window_first_sample": "2026-12-16T06:56:50Z",
+  "evidence_window_last_sample": "2026-12-16T07:01:05Z",
+  "external_display_while_closed": [
+    false
+  ],
+  "monitor_first_sample": "2026-12-16T05:40:21Z",
+  "monitor_gaps_over_2_5_seconds": 0,
+  "monitor_last_sample": "2026-12-16T07:03:20Z",
+  "monitor_max_gap_seconds": 2.0,
+  "monitor_sample_count": 4425,
+  "override_active_for_all_closed_samples": true,
+  "override_released": "2026-12-16T07:00:44Z",
+  "override_sample_count": 174,
+  "override_started": "2026-12-16T06:57:29Z",
+  "physical_lid_closed_first": "2026-12-16T06:57:32Z",
+  "physical_lid_closed_last": "2026-12-16T07:00:44Z",
+  "physical_lid_closed_observed_seconds": 192.0,
+  "physical_lid_closed_samples": 171,
+  "power_sources_while_closed": [
+    "battery"
+  ],
+  "release_sample": {
+    "at": "2026-12-16T07:00:45Z",
+    "awake": false,
+    "disablesleep": "0",
+    "external_display": false,
+    "last_stop": null,
+    "lid": "open",
+    "lid_blocker": {
+      "detail": "start a session before closing the lid",
+      "reason": "no_active_session"
+    },
+    "lid_closed": false,
+    "pmset_low_power_mode": "0",
+    "power": {
+      "battery_temp_c": null,
+      "low_power_mode": false,
+      "percent": 76,
+      "source": "battery"
+    },
+    "screen_locked": true,
+    "session_count": 0,
+    "status_rc": 0,
+    "stopping": null,
+    "thermal": "nominal"
+  },
+  "screen_locked_while_closed_samples": 171,
+  "screen_unlocked_while_closed_samples": 0,
+  "session_count_while_closed": [
+    0
+  ],
+  "thermal_states_while_closed": [
+    "nominal"
+  ],
+  "unlock_after_release_sample": {
+    "at": "2026-12-16T07:00:46Z",
+    "awake": false,
+    "disablesleep": "0",
+    "external_display": false,
+    "last_stop": null,
+    "lid": "open",
+    "lid_blocker": {
+      "detail": "start a session before closing the lid",
+      "reason": "no_active_session"
+    },
+    "lid_closed": false,
+    "pmset_low_power_mode": "0",
+    "power": {
+      "battery_temp_c": null,
+      "low_power_mode": false,
+      "percent": 76,
+      "source": "battery"
+    },
+    "screen_locked": false,
+    "session_count": 0,
+    "status_rc": 0,
+    "stopping": null,
+    "thermal": "nominal"
+  }
+}

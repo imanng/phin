@@ -77,6 +77,7 @@ pub struct LidEligibilityFacts {
     pub tested_macos_major: bool,
     pub self_test_passed: bool,
     pub helper_approved: bool,
+    pub post_update_check_complete: bool,
     pub active_desktop_session: bool,
 }
 
@@ -218,6 +219,7 @@ pub enum LidBlockerReason {
     UnsupportedMacOS,
     SelfTestNeeded,
     HelperNotApproved,
+    PostUpdateCheck,
     DesktopSessionInactive,
     LidReadingUnavailable,
     PowerReadingUnavailable,
@@ -240,6 +242,7 @@ impl LidBlockerReason {
             Self::UnsupportedMacOS => "unsupported_macos",
             Self::SelfTestNeeded => "self_test_needed",
             Self::HelperNotApproved => "helper_not_approved",
+            Self::PostUpdateCheck => "post_update_check",
             Self::DesktopSessionInactive => "desktop_session_inactive",
             Self::LidReadingUnavailable => "lid_reading_unavailable",
             Self::PowerReadingUnavailable => "power_reading_unavailable",
@@ -1782,6 +1785,12 @@ impl PhinEngine {
             return Some(LidBlockerSnapshot {
                 reason: LidBlockerReason::DesktopSessionInactive,
                 detail: "Phin isn't in the active desktop session".to_string(),
+            });
+        }
+        if !facts.post_update_check_complete {
+            return Some(LidBlockerSnapshot {
+                reason: LidBlockerReason::PostUpdateCheck,
+                detail: "Phin is checking lid-closed mode after this macOS update".to_string(),
             });
         }
         if self.lid_closed.is_none() {
@@ -4159,6 +4168,7 @@ mod tests {
             tested_macos_major: true,
             self_test_passed: true,
             helper_approved: true,
+            post_update_check_complete: true,
             active_desktop_session: true,
         }
     }
@@ -4195,6 +4205,39 @@ mod tests {
             .expect("expected a lid override acquire effect");
         engine.lid_override_acquired(acquire_effect_id, start.after_seconds(3));
         effects
+    }
+
+    #[test]
+    fn an_incomplete_post_update_check_blocks_lid_closed_readiness() {
+        let mut engine = PhinEngine::new();
+        let start = at(1_000, 1_796_516_640_000);
+        prepare_lid_facts(&mut engine, start);
+        engine.lid_eligibility_facts_changed(
+            LidEligibilityFacts {
+                post_update_check_complete: false,
+                ..eligible_lid_facts()
+            },
+            start,
+        );
+
+        let effects = engine
+            .start_user_session_with_lid_mode(
+                Some(3_600),
+                LidModeRequest::Inherit,
+                start.after_seconds(1),
+            )
+            .expect("the inherited request should fall back, not fail");
+
+        assert!(
+            !effects
+                .iter()
+                .any(|effect| matches!(effect, EngineEffect::AcquireLidOverride { .. })),
+            "the override must wait for the post-update check: {effects:?}"
+        );
+        assert_eq!(
+            engine.snapshot().lid_blocker.map(|blocker| blocker.reason),
+            Some(LidBlockerReason::PostUpdateCheck)
+        );
     }
 
     #[test]

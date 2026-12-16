@@ -15,6 +15,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 cargo build --locked --workspace
 scripts/generate-xcode-project.sh
+scripts/test-lid-readiness.sh
 scripts/build-macos.sh
 ```
 

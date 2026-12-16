@@ -21,6 +21,7 @@ fn eligible_lid_facts() -> phin_core::LidEligibilityFacts {
         tested_macos_major: true,
         self_test_passed: true,
         helper_approved: true,
+        post_update_check_complete: true,
         active_desktop_session: true,
     }
 }
@@ -109,6 +110,43 @@ fn a_lid_fallback_reports_the_blocker_reason_and_detail() {
         phin_ipc::format_human_report(&report, START_UNIX_MS)
             .lines()
             .any(|line| line == "Keep the lid open")
+    );
+}
+
+#[test]
+fn an_incomplete_post_update_check_is_reported_in_status_json() {
+    let mut engine = PhinEngine::new();
+    engine.lid_state_changed(false, at(0, START_UNIX_MS));
+    engine.power_facts_changed(PowerSource::PowerAdapter, Some(90), at(0, START_UNIX_MS));
+    engine.thermal_state_changed(phin_core::ThermalState::Nominal, at(0, START_UNIX_MS));
+    engine.external_display_changed(false, at(0, START_UNIX_MS));
+    engine.lid_eligibility_facts_changed(
+        phin_core::LidEligibilityFacts {
+            post_update_check_complete: false,
+            ..eligible_lid_facts()
+        },
+        at(0, START_UNIX_MS),
+    );
+    let effects = engine
+        .start_user_session_with_lid_mode(
+            Some(3_600),
+            phin_core::LidModeRequest::Inherit,
+            at(1_000, START_UNIX_MS),
+        )
+        .expect("inherited lid mode should fall back");
+    let EngineEffect::CreateIdleSleepAssertion { effect_id, .. } = effects[0] else {
+        panic!("expected an assertion creation effect");
+    };
+    engine.idle_assertion_applied(effect_id, 42, at(1_500, START_UNIX_MS + 500));
+
+    let report = phin_ipc::status_report(&engine);
+    let blocker = report.lid_blocker.as_ref().expect("expected a lid blocker");
+
+    assert!(!report.lid_closed);
+    assert_eq!(blocker.reason, "post_update_check");
+    assert_eq!(
+        blocker.detail,
+        "Phin is checking lid-closed mode after this macOS update"
     );
 }
 

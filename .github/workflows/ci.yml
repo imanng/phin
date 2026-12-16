@@ -52,5 +52,8 @@ jobs:
       - name: Generate Xcode project
         run: ./scripts/generate-xcode-project.sh
 
+      - name: Test lid readiness
+        run: ./scripts/test-lid-readiness.sh
+
       - name: Build app and helper
         run: ./scripts/build-macos.sh

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 enum PhinDurationChoice: String, CaseIterable, Identifiable {
@@ -115,8 +116,20 @@ final class PhinAppModel: ObservableObject {
     @Published private(set) var powerHelperError: String?
     @Published private(set) var powerHelperBusy = false
     @Published private(set) var powerHelperReplacementRequiredApproval: Bool?
+    @Published private(set) var lidSelfTestStage: LidSelfTestStage = .idle
+    @Published private(set) var lidReadinessRequirement: LidReadinessRequirement = .selfTestNeeded
+    @Published private(set) var silentPostUpdateCheckInProgress = false
+    @Published private(set) var silentPostUpdateCheckFailureDetail: String?
 
     private let engine: PhinEngineBridge
+    private let lidReadinessStore = LidReadinessStore()
+    private var lidSelfTestMachine = LidSelfTestMachine()
+    private var selfTestClosedContinuousMs: UInt64?
+    private var selfTestClosedAbsoluteMs: UInt64?
+    private var selfTestObservedSleep = false
+    private var selfTestCompletionRecorded = false
+    private var selfTestLockCheckGeneration = 0
+    private var silentPostUpdateCheckAttemptedBuilds = Set<String>()
     private let powerHelperCoordinator = PowerHelperCoordinator()
     private let powerOverrideGrantController = PowerOverrideGrantController()
     private var timer: Timer?
@@ -160,10 +173,14 @@ final class PhinAppModel: ObservableObject {
 
     func showLidClosedSetup() {
         showingLidClosedSetup = true
+        SafetyNotifications.requestPermission()
         refreshPowerHelperStatus()
     }
 
     func dismissLidClosedSetup() {
+        if lidSelfTestStage != .idle {
+            cancelLidSelfTest()
+        }
         showingLidClosedSetup = false
     }
 
@@ -218,7 +235,190 @@ final class PhinAppModel: ObservableObject {
 
     private func powerOverrideRenewalFailed(_ detail: String) {
         powerHelperError = detail
+        if lidSelfTestMachine.stage == .waitingForLidClose || lidSelfTestMachine.stage == .waitingForReopen {
+            handleSelfTestEvent(.overrideLost(detail))
+        }
         publishPlatformFacts()
+    }
+
+    var lidSelfTestIsActive: Bool {
+        switch lidSelfTestStage {
+        case .acquiringOverride, .waitingForLidClose, .waitingForReopen, .releasingOverride:
+            true
+        case .idle, .passed, .failed:
+            false
+        }
+    }
+
+    var lidSelfTestIsBlockedByExternalDisplay: Bool {
+        snapshot.externalDisplayConnected == true
+    }
+
+    var canStartLidSelfTest: Bool {
+        guard case .selfTestNeeded = lidReadinessRequirement else { return false }
+        return powerHelperIsReadyForOverride &&
+            !snapshot.lidOverrideActive &&
+            !silentPostUpdateCheckInProgress &&
+            !lidSelfTestIsActive &&
+            !lidSelfTestIsBlockedByExternalDisplay
+    }
+
+    var latestLidSelfTestRecord: LidSelfTestRecord? {
+        lidReadinessStore.load().selfTestRecordsByMajor[String(SystemFacts.macOSMajorVersion())]
+    }
+
+    func startLidSelfTest() {
+        guard canStartLidSelfTest else { return }
+        selfTestClosedContinuousMs = nil
+        selfTestClosedAbsoluteMs = nil
+        selfTestObservedSleep = false
+        selfTestCompletionRecorded = false
+        selfTestLockCheckGeneration += 1
+        handleSelfTestEvent(.start)
+    }
+
+    func cancelLidSelfTest() {
+        handleSelfTestEvent(.cancel)
+    }
+
+    func shareLidSelfTestResult() {
+        guard let record = latestLidSelfTestRecord,
+              let url = LidSelfTestIssueReport.url(for: record)
+        else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
+    private func handleSelfTestEvent(_ event: LidSelfTestEvent) {
+        let effects = lidSelfTestMachine.handle(event)
+        lidSelfTestStage = lidSelfTestMachine.stage
+        recordCompletedSelfTestIfNeeded()
+        executeSelfTestEffects(effects)
+    }
+
+    private func recordCompletedSelfTestIfNeeded() {
+        guard !selfTestCompletionRecorded else { return }
+        let passed: Bool
+        let failureDetail: String?
+        switch lidSelfTestMachine.stage {
+        case .passed:
+            passed = true
+            failureDetail = nil
+        case .failed(let failure):
+            passed = false
+            failureDetail = failure.detail
+        case .idle, .acquiringOverride, .waitingForLidClose, .waitingForReopen, .releasingOverride:
+            return
+        }
+        selfTestCompletionRecorded = true
+        var state = lidReadinessStore.load()
+        state.recordSelfTest(
+            macOSMajor: SystemFacts.macOSMajorVersion(),
+            macOSBuild: SystemFacts.macOSBuildVersion(),
+            macOSVersion: SystemFacts.macOSVersionString(),
+            modelIdentifier: SystemFacts.macModelIdentifier(),
+            chipName: SystemFacts.chipName(),
+            passed: passed,
+            failureDetail: failureDetail,
+            testedAtUnixSeconds: Date().timeIntervalSince1970
+        )
+        lidReadinessStore.save(state)
+        publishPlatformFacts()
+    }
+
+    private func executeSelfTestEffects(_ effects: [LidSelfTestEffect]) {
+        for effect in effects {
+            switch effect {
+            case .acquireOverride:
+                powerOverrideGrantController.acquire { [weak self] result in
+                    let succeeded = result["ok"] as? Bool == true
+                    let detail = result["detail"] as? String ?? "the helper couldn't apply the lid override"
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if succeeded {
+                            powerHelperError = nil
+                            handleSelfTestEvent(.overrideAcquired)
+                        } else {
+                            powerHelperError = detail
+                            handleSelfTestEvent(.overrideFailed(detail))
+                        }
+                    }
+                }
+            case .lockScreen:
+                selfTestLockCheckGeneration += 1
+                let generation = selfTestLockCheckGeneration
+                guard ScreenActions.lockScreen() else {
+                    handleSelfTestEvent(.lockFailed)
+                    continue
+                }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    for _ in 0..<12 {
+                        guard generation == selfTestLockCheckGeneration,
+                              lidSelfTestMachine.stage == .waitingForReopen
+                        else {
+                            return
+                        }
+                        if ScreenActions.screenIsLocked() {
+                            handleSelfTestEvent(.lockConfirmed)
+                            return
+                        }
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                    }
+                    guard generation == selfTestLockCheckGeneration,
+                          lidSelfTestMachine.stage == .waitingForReopen
+                    else {
+                        return
+                    }
+                    handleSelfTestEvent(.lockFailed)
+                }
+            case .releaseOverride:
+                powerOverrideGrantController.release { [weak self] result in
+                    let succeeded = result["ok"] as? Bool == true
+                    let detail = result["detail"] as? String ?? "the helper couldn't release the lid override"
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if succeeded {
+                            handleSelfTestEvent(.overrideReleased)
+                        } else {
+                            powerHelperError = detail
+                            handleSelfTestEvent(.overrideReleaseFailed(detail))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func handleSelfTestLidReading(_ lidClosed: Bool?) {
+        switch lidSelfTestMachine.stage {
+        case .waitingForLidClose:
+            guard lidClosed == true else { return }
+            selfTestClosedContinuousMs = ContinuousClock.nowMilliseconds()
+            selfTestClosedAbsoluteMs = AbsoluteClock.nowMilliseconds()
+            selfTestObservedSleep = false
+            handleSelfTestEvent(.lidClosed)
+        case .waitingForReopen:
+            guard lidClosed == false,
+                  let closedContinuousMs = selfTestClosedContinuousMs,
+                  let closedAbsoluteMs = selfTestClosedAbsoluteMs
+            else {
+                return
+            }
+            let continuousSeconds = Double(ContinuousClock.nowMilliseconds() - closedContinuousMs) / 1_000
+            let absoluteSeconds = Double(AbsoluteClock.nowMilliseconds() - closedAbsoluteMs) / 1_000
+            selfTestClosedContinuousMs = nil
+            selfTestClosedAbsoluteMs = nil
+            handleSelfTestEvent(.lidOpened(LidSelfTestReopenFacts(
+                screenLocked: ScreenActions.screenIsLocked(),
+                closedContinuousSeconds: continuousSeconds,
+                closedAbsoluteSeconds: absoluteSeconds,
+                systemSleepDetected: selfTestObservedSleep
+            )))
+        case .idle, .acquiringOverride, .releasingOverride, .passed, .failed:
+            return
+        }
     }
 
     func startDefaultSession() {
@@ -242,6 +442,8 @@ final class PhinAppModel: ObservableObject {
     }
 
     func systemSleepOccurred() {
+        selfTestObservedSleep = true
+        handleSelfTestEvent(.systemSleepDetected)
         let at = currentEngineTime()
         lastContinuousClockMs = at.continuousMs
         lastAbsoluteClockMs = AbsoluteClock.nowMilliseconds()
@@ -334,7 +536,9 @@ final class PhinAppModel: ObservableObject {
         }
         var effects: [EngineEffect] = []
 
-        effects.append(contentsOf: engine.lidReadingChanged(closed: SystemFacts.lidClosed(), at: at))
+        let lidClosed = SystemFacts.lidClosed()
+        handleSelfTestLidReading(lidClosed)
+        effects.append(contentsOf: engine.lidReadingChanged(closed: lidClosed, at: at))
         effects.append(contentsOf: engine.externalDisplayChanged(
             connected: SystemFacts.externalDisplayConnected(),
             at: at
@@ -600,7 +804,10 @@ final class PhinAppModel: ObservableObject {
         case .notAppleSiliconMacBook:
             return String(localized: "menu.lid_blocker.not_apple_silicon")
         case .unsupportedMacOs:
-            return String(localized: "menu.lid_blocker.unsupported_macos")
+            return String(
+                format: String(localized: "menu.lid_blocker.unsupported_macos"),
+                SystemFacts.macOSVersionString()
+            )
         case .selfTestNeeded:
             return String(localized: "menu.lid_blocker.self_test_needed")
         case .helperNotApproved:
@@ -625,6 +832,11 @@ final class PhinAppModel: ObservableObject {
             return String(localized: "menu.lid_blocker.disabled")
         case .noActiveSession:
             return String(localized: "menu.lid_blocker.no_active_session")
+        case .postUpdateCheck:
+            if silentPostUpdateCheckFailureDetail != nil {
+                return String(localized: "setup.lid_closed.silent_failed")
+            }
+            return String(localized: "menu.lid_blocker.post_update_check")
         case .checking:
             return String(localized: "menu.lid_blocker.checking")
         }
@@ -634,7 +846,7 @@ final class PhinAppModel: ObservableObject {
         guard snapshot.lidGuidance == .keepOpen, let reason = snapshot.lidBlocker?.reason else {
             return false
         }
-        return reason == .helperNotApproved || reason == .selfTestNeeded
+        return reason == .helperNotApproved || reason == .selfTestNeeded || reason == .postUpdateCheck
     }
 
     var lidGuidanceIsPositive: Bool {
@@ -664,6 +876,7 @@ final class PhinAppModel: ObservableObject {
 
     private func publishPlatformFacts() {
         execute(platformFactEffects(at: currentEngineTime()))
+        maybeStartSilentPostUpdateCheck()
     }
 
     private func platformFactEffects(at: EngineTime) -> [EngineEffect] {
@@ -681,7 +894,9 @@ final class PhinAppModel: ObservableObject {
             enabled: SystemFacts.lowPowerModeEnabled(),
             at: at
         ))
-        effects.append(contentsOf: engine.lidReadingChanged(closed: SystemFacts.lidClosed(), at: at))
+        let lidClosed = SystemFacts.lidClosed()
+        handleSelfTestLidReading(lidClosed)
+        effects.append(contentsOf: engine.lidReadingChanged(closed: lidClosed, at: at))
         effects.append(contentsOf: engine.externalDisplayChanged(
             connected: SystemFacts.externalDisplayConnected(),
             at: at
@@ -694,29 +909,102 @@ final class PhinAppModel: ObservableObject {
     }
 
     private func currentLidEligibilityFacts() -> LidEligibilityFacts {
-        LidEligibilityFacts(
+        let readinessState = lidReadinessStore.load()
+        let requirement = evaluateLidReadiness(state: readinessState)
+        lidReadinessRequirement = requirement
+        let debugOverride = debugSelfTestPassedOverride
+        var postUpdateCheckIncomplete = silentPostUpdateCheckInProgress
+        if case .silentCheckNeeded = requirement {
+            postUpdateCheckIncomplete = true
+        }
+        let selfTestPassed = debugOverride ||
+            readinessState.selfTestRecordsByMajor[String(SystemFacts.macOSMajorVersion())]?.passed == true
+        return LidEligibilityFacts(
             appleSiliconMacbook: SystemFacts.isAppleSiliconMacBook(),
             testedMacosMajor: SystemFacts.isTestedMacOSMajorVersion(),
-            selfTestPassed: lidSelfTestPassed,
+            selfTestPassed: selfTestPassed,
             helperApproved: powerHelperIsReadyForOverride,
+            postUpdateCheckComplete: debugOverride || !postUpdateCheckIncomplete,
             activeDesktopSession: SystemFacts.ownsActiveDesktopSession()
         )
+    }
+
+    private func evaluateLidReadiness(state: LidReadinessState) -> LidReadinessRequirement {
+        LidReadinessPolicy.requirement(
+            currentMajor: SystemFacts.macOSMajorVersion(),
+            currentBuild: SystemFacts.macOSBuildVersion(),
+            state: state
+        )
+    }
+
+    private var debugSelfTestPassedOverride: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["PHIN_DEBUG_SELF_TEST_PASSED"] == "1"
+        #else
+        false
+        #endif
+    }
+
+    private func maybeStartSilentPostUpdateCheck() {
+        guard !silentPostUpdateCheckInProgress,
+              powerHelperIsReadyForOverride,
+              !snapshot.lidOverrideActive,
+              !lidSelfTestIsActive,
+              case let .silentCheckNeeded(build) = lidReadinessRequirement,
+              !silentPostUpdateCheckAttemptedBuilds.contains(build)
+        else {
+            return
+        }
+        silentPostUpdateCheckInProgress = true
+        silentPostUpdateCheckFailureDetail = nil
+        silentPostUpdateCheckAttemptedBuilds.insert(build)
+        powerOverrideGrantController.acquire { [weak self] result in
+            let acquired = result["ok"] as? Bool == true
+            let acquireDetail = result["detail"] as? String ?? "the helper couldn't apply the lid override"
+            guard acquired else {
+                Task { @MainActor [weak self] in
+                    self?.finishSilentPostUpdateCheck(build: build, succeeded: false, detail: acquireDetail)
+                }
+                return
+            }
+            self?.powerOverrideGrantController.release { [weak self] releaseResult in
+                let released = releaseResult["ok"] as? Bool == true
+                let detail = releaseResult["detail"] as? String ?? "the helper couldn't release the lid override"
+                Task { @MainActor [weak self] in
+                    self?.finishSilentPostUpdateCheck(
+                        build: build,
+                        succeeded: released,
+                        detail: detail
+                    )
+                }
+            }
+        }
+    }
+
+    private func finishSilentPostUpdateCheck(build: String, succeeded: Bool, detail: String) {
+        silentPostUpdateCheckInProgress = false
+        if succeeded {
+            var state = lidReadinessStore.load()
+            state.recordSilentCheck(macOSMajor: SystemFacts.macOSMajorVersion(), build: build)
+            lidReadinessStore.save(state)
+            silentPostUpdateCheckFailureDetail = nil
+        } else {
+            silentPostUpdateCheckFailureDetail = detail
+        }
+        publishPlatformFacts()
+    }
+
+    func retrySilentPostUpdateCheck() {
+        guard !silentPostUpdateCheckInProgress else { return }
+        silentPostUpdateCheckAttemptedBuilds.removeAll()
+        silentPostUpdateCheckFailureDetail = nil
+        publishPlatformFacts()
     }
 
     private var powerHelperIsReadyForOverride: Bool {
         powerHelperServiceStatus == .enabled &&
             powerHelperVersion == PhinPowerHelperConstants.helperVersion &&
             powerHelperError == nil
-    }
-
-    private var lidSelfTestPassed: Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["PHIN_DEBUG_SELF_TEST_PASSED"] == "1" {
-            return true
-        }
-        #endif
-        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        return UserDefaults.standard.bool(forKey: "phin.lidSelfTestPassed.macOS\(major)")
     }
 
     #if DEBUG

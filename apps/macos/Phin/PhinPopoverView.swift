@@ -155,6 +155,17 @@ private struct MenuOffPopoverView: View {
 private struct LidClosedSetupView: View {
     @ObservedObject var model: PhinAppModel
 
+    private enum Phase: Equatable {
+        case unsupportedMacOS
+        case helperApproval
+        case selfTestReady
+        case selfTestActive
+        case selfTestPassed
+        case selfTestFailed(LidSelfTestFailure)
+        case silentCheck
+        case ready
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PopoverHeader()
@@ -167,7 +178,7 @@ private struct LidClosedSetupView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("setup.lid_closed.title")
                         .font(.system(size: 21, weight: .semibold))
-                    Text("setup.lid_closed.body")
+                    Text(introText)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -179,10 +190,11 @@ private struct LidClosedSetupView: View {
                     .foregroundStyle(statusColor)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(statusTitleKey)
+                    Text(statusTitle)
                         .font(.subheadline.weight(.medium))
-                    if let powerHelperError = model.powerHelperError {
-                        Text(powerHelperError)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let statusDetail {
+                        Text(statusDetail)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -193,57 +205,175 @@ private struct LidClosedSetupView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(statusColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
 
-            HStack(spacing: 12) {
-                Button("setup.lid_closed.not_now") {
-                    model.dismissLidClosedSetup()
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-
-                Spacer()
-
-                if showsContinueButton {
-                    Button("setup.lid_closed.continue") {
-                        model.continueToPowerHelperApproval()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(PhinTheme.accent)
-                    .controlSize(.large)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .disabled(model.powerHelperBusy)
-                }
-            }
+            actionButtons
         }
         .padding(18)
         .frame(width: 380)
     }
 
-    private var showsContinueButton: Bool {
-        model.powerHelperServiceStatus != .enabled ||
-            model.powerHelperVersion != PhinPowerHelperConstants.helperVersion ||
-            model.powerHelperError != nil
+    private var phase: Phase {
+        if !SystemFacts.isTestedMacOSMajorVersion() {
+            return .unsupportedMacOS
+        }
+        switch model.lidSelfTestStage {
+        case .acquiringOverride, .waitingForLidClose, .waitingForReopen, .releasingOverride:
+            return .selfTestActive
+        case .passed:
+            return .selfTestPassed
+        case .failed(let failure):
+            return .selfTestFailed(failure)
+        case .idle:
+            break
+        }
+        if !helperIsReady {
+            return .helperApproval
+        }
+        if model.silentPostUpdateCheckInProgress ||
+            model.silentPostUpdateCheckFailureDetail != nil ||
+            isSilentCheckNeeded {
+            return .silentCheck
+        }
+        if case .selfTestNeeded = model.lidReadinessRequirement {
+            return .selfTestReady
+        }
+        return .ready
     }
 
-    private var statusTitleKey: LocalizedStringKey {
+    private var isSilentCheckNeeded: Bool {
+        if case .silentCheckNeeded = model.lidReadinessRequirement {
+            return true
+        }
+        return false
+    }
+
+    private var helperIsReady: Bool {
+        model.powerHelperServiceStatus == .enabled &&
+            model.powerHelperVersion == PhinPowerHelperConstants.helperVersion &&
+            model.powerHelperError == nil
+    }
+
+    private var unsupportedMacOSCopy: String {
+        String(
+            format: String(localized: "menu.lid_blocker.unsupported_macos"),
+            SystemFacts.macOSVersionString()
+        )
+    }
+
+    private var introText: String {
+        switch phase {
+        case .unsupportedMacOS:
+            String(localized: "setup.lid_closed.lid_open_available")
+        case .helperApproval:
+            String(localized: "setup.lid_closed.body")
+        case .selfTestReady, .selfTestActive:
+            String(localized: "setup.lid_closed.self_test_body")
+        case .selfTestPassed, .ready:
+            String(localized: "setup.lid_closed.complete_body")
+        case .selfTestFailed:
+            String(localized: "setup.lid_closed.failure_body")
+        case .silentCheck:
+            String(localized: "setup.lid_closed.update_body")
+        }
+    }
+
+    private var statusTitle: String {
+        switch phase {
+        case .unsupportedMacOS:
+            return unsupportedMacOSCopy
+        case .helperApproval:
+            return helperStatusTitle
+        case .selfTestReady:
+            return String(localized: "setup.lid_closed.self_test_ready")
+        case .selfTestActive:
+            return activeSelfTestTitle
+        case .selfTestPassed, .ready:
+            return String(localized: "setup.lid_closed.passed")
+        case .selfTestFailed:
+            return String(localized: "setup.lid_closed.failed_title")
+        case .silentCheck:
+            if model.silentPostUpdateCheckFailureDetail != nil {
+                return String(localized: "setup.lid_closed.silent_failed")
+            }
+            return String(localized: "setup.lid_closed.silent_checking")
+        }
+    }
+
+    private var activeSelfTestTitle: String {
+        switch model.lidSelfTestStage {
+        case .acquiringOverride:
+            String(localized: "setup.lid_closed.preparing")
+        case .waitingForLidClose:
+            String(localized: "setup.lid_closed.close_now")
+        case .waitingForReopen:
+            String(localized: "setup.lid_closed.keep_closed")
+        case .releasingOverride:
+            String(localized: "setup.lid_closed.restoring")
+        case .idle, .passed, .failed:
+            String(localized: "setup.lid_closed.preparing")
+        }
+    }
+
+    private var statusDetail: String? {
+        switch phase {
+        case .unsupportedMacOS:
+            return nil
+        case .helperApproval:
+            return model.powerHelperError ?? model.powerHelperDetail
+        case .selfTestReady:
+            if model.lidSelfTestIsBlockedByExternalDisplay {
+                return String(localized: "setup.lid_closed.external_display")
+            }
+            if model.snapshot.lidOverrideActive {
+                return String(localized: "setup.lid_closed.stop_session_first")
+            }
+            return nil
+        case .selfTestActive:
+            return nil
+        case .selfTestPassed:
+            return String(localized: "setup.lid_closed.ready_body")
+        case .selfTestFailed(let failure):
+            return failure.detail + "\n" + String(localized: "setup.lid_closed.lid_open_available")
+        case .silentCheck:
+            return model.silentPostUpdateCheckFailureDetail
+        case .ready:
+            return String(localized: "setup.lid_closed.ready_body")
+        }
+    }
+
+    private var helperStatusTitle: String {
         if model.powerHelperBusy {
-            return "setup.lid_closed.checking"
+            return String(localized: "setup.lid_closed.checking")
         }
         switch model.powerHelperServiceStatus {
         case .enabled:
-            return model.powerHelperVersion == PhinPowerHelperConstants.helperVersion
+            return String(localized: model.powerHelperVersion == PhinPowerHelperConstants.helperVersion
                 ? "setup.lid_closed.approved"
-                : "setup.lid_closed.updating"
+                : "setup.lid_closed.updating")
         case .requiresApproval:
-            return "setup.lid_closed.approval_required"
+            return String(localized: "setup.lid_closed.approval_required")
         case .notRegistered, .notFound, .unknown:
-            return "setup.lid_closed.not_ready"
+            return String(localized: "setup.lid_closed.not_ready")
         }
     }
 
     private var statusSymbolName: String {
+        switch phase {
+        case .selfTestPassed, .ready:
+            "checkmark.circle.fill"
+        case .selfTestFailed, .unsupportedMacOS:
+            "exclamationmark.triangle.fill"
+        case .silentCheck:
+            model.silentPostUpdateCheckFailureDetail == nil ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle.fill"
+        case .selfTestActive:
+            "laptopcomputer.and.arrow.down"
+        case .selfTestReady:
+            "play.circle"
+        case .helperApproval:
+            helperStatusSymbolName
+        }
+    }
+
+    private var helperStatusSymbolName: String {
         switch model.powerHelperServiceStatus {
         case .enabled:
             model.powerHelperError == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
@@ -255,12 +385,126 @@ private struct LidClosedSetupView: View {
     }
 
     private var statusColor: Color {
+        switch phase {
+        case .selfTestPassed, .ready:
+            .green
+        case .selfTestFailed, .unsupportedMacOS:
+            .orange
+        case .silentCheck:
+            model.silentPostUpdateCheckFailureDetail == nil ? PhinTheme.accentText : .orange
+        case .selfTestReady, .selfTestActive:
+            PhinTheme.accentText
+        case .helperApproval:
+            helperStatusColor
+        }
+    }
+
+    private var helperStatusColor: Color {
         switch model.powerHelperServiceStatus {
         case .enabled:
             model.powerHelperError == nil ? .green : .orange
         case .requiresApproval, .notRegistered, .notFound, .unknown:
             .orange
         }
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        HStack(spacing: 12) {
+            Button(dismissTitleKey) {
+                model.dismissLidClosedSetup()
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+
+            if showsShareResultButton {
+                Button("setup.lid_closed.share_result") {
+                    model.shareLidSelfTestResult()
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(PhinTheme.accentText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+
+            Spacer()
+
+            if phase == .helperApproval, showsContinueButton {
+                Button("setup.lid_closed.continue") {
+                    model.continueToPowerHelperApproval()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PhinTheme.accent)
+                .controlSize(.large)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .disabled(model.powerHelperBusy)
+            }
+
+            if phase == .selfTestReady {
+                Button("setup.lid_closed.start_self_test") {
+                    model.startLidSelfTest()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PhinTheme.accent)
+                .controlSize(.large)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .disabled(!model.canStartLidSelfTest)
+            }
+
+            if case .selfTestFailed = phase {
+                Button("setup.lid_closed.try_again") {
+                    model.startLidSelfTest()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PhinTheme.accent)
+                .controlSize(.large)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .disabled(!model.canStartLidSelfTest)
+            }
+
+            if phase == .silentCheck, model.silentPostUpdateCheckFailureDetail != nil {
+                Button("setup.lid_closed.retry_check") {
+                    model.retrySilentPostUpdateCheck()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(PhinTheme.accent)
+                .controlSize(.large)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .disabled(model.silentPostUpdateCheckInProgress)
+            }
+        }
+    }
+
+    private var showsShareResultButton: Bool {
+        switch phase {
+        case .selfTestPassed, .selfTestFailed:
+            true
+        case .unsupportedMacOS, .helperApproval, .selfTestReady, .selfTestActive, .silentCheck, .ready:
+            false
+        }
+    }
+
+    private var dismissTitleKey: LocalizedStringKey {
+        switch phase {
+        case .selfTestActive:
+            "setup.lid_closed.cancel_test"
+        case .selfTestPassed, .ready:
+            "setup.lid_closed.done"
+        case .unsupportedMacOS, .helperApproval, .selfTestReady, .selfTestFailed, .silentCheck:
+            "setup.lid_closed.not_now"
+        }
+    }
+
+    private var showsContinueButton: Bool {
+        model.powerHelperServiceStatus != .enabled ||
+            model.powerHelperVersion != PhinPowerHelperConstants.helperVersion ||
+            model.powerHelperError != nil
     }
 }
 

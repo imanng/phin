@@ -1,0 +1,3 @@
+authorizationStatus=2
+alertSetting=2
+notificationCenterSetting=2

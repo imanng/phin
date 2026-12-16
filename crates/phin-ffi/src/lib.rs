@@ -153,6 +153,7 @@ pub struct LidEligibilityFacts {
     pub tested_macos_major: bool,
     pub self_test_passed: bool,
     pub helper_approved: bool,
+    pub post_update_check_complete: bool,
     pub active_desktop_session: bool,
 }
 
@@ -163,6 +164,7 @@ impl From<LidEligibilityFacts> for phin_core::LidEligibilityFacts {
             tested_macos_major: value.tested_macos_major,
             self_test_passed: value.self_test_passed,
             helper_approved: value.helper_approved,
+            post_update_check_complete: value.post_update_check_complete,
             active_desktop_session: value.active_desktop_session,
         }
     }
@@ -378,6 +380,7 @@ pub enum LidBlockerReason {
     UnsupportedMacOS,
     SelfTestNeeded,
     HelperNotApproved,
+    PostUpdateCheck,
     DesktopSessionInactive,
     LidReadingUnavailable,
     PowerReadingUnavailable,
@@ -400,6 +403,7 @@ impl From<phin_core::LidBlockerReason> for LidBlockerReason {
             phin_core::LidBlockerReason::UnsupportedMacOS => Self::UnsupportedMacOS,
             phin_core::LidBlockerReason::SelfTestNeeded => Self::SelfTestNeeded,
             phin_core::LidBlockerReason::HelperNotApproved => Self::HelperNotApproved,
+            phin_core::LidBlockerReason::PostUpdateCheck => Self::PostUpdateCheck,
             phin_core::LidBlockerReason::DesktopSessionInactive => Self::DesktopSessionInactive,
             phin_core::LidBlockerReason::LidReadingUnavailable => Self::LidReadingUnavailable,
             phin_core::LidBlockerReason::PowerReadingUnavailable => Self::PowerReadingUnavailable,
